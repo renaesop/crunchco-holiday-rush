@@ -1,0 +1,35 @@
+{
+  "source": "Isolated SC.Data.Issue integration test; outer transaction rolled back",
+  "actions": [
+    {
+      "humidity": 45,
+      "action": "unchanged",
+      "duplicateSuppressed": true
+    },
+    {
+      "humidity": 85,
+      "action": "opened",
+      "duplicateSuppressed": true
+    },
+    {
+      "humidity": 91,
+      "action": "unchanged",
+      "duplicateSuppressed": true
+    },
+    {
+      "humidity": 79,
+      "action": "unchanged",
+      "duplicateSuppressed": true
+    },
+    {
+      "humidity": 75,
+      "action": "closed",
+      "duplicateSuppressed": true
+    },
+    {
+      "humidity": 88,
+      "action": "opened",
+      "duplicateSuppressed": true
+    }
+  ]
+}

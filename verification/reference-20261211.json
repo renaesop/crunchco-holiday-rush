@@ -1,0 +1,744 @@
+{
+  "asOf": "2026-12-11",
+  "excludeThrough": "2027-01-01",
+  "suppliers": {
+    "SUP-0001": {
+      "name": "North Pole Confections",
+      "due": 237,
+      "onTimeInFull": 219,
+      "lateCompleted": 14,
+      "openShort": 4,
+      "percent": 92.41
+    },
+    "SUP-0002": {
+      "name": "Golden Oven Bakery",
+      "due": 221,
+      "onTimeInFull": 128,
+      "lateCompleted": 87,
+      "openShort": 6,
+      "percent": 57.92
+    },
+    "SUP-0003": {
+      "name": "Cocoa Ridge Chocolatiers",
+      "due": 209,
+      "onTimeInFull": 178,
+      "lateCompleted": 23,
+      "openShort": 8,
+      "percent": 85.17
+    },
+    "SUP-0004": {
+      "name": "Harvest Hollow Nut Co.",
+      "due": 195,
+      "onTimeInFull": 173,
+      "lateCompleted": 14,
+      "openShort": 8,
+      "percent": 88.72
+    },
+    "SUP-0005": {
+      "name": "Prairie Crunch Snacks",
+      "due": 199,
+      "onTimeInFull": 111,
+      "lateCompleted": 85,
+      "openShort": 3,
+      "percent": 55.78
+    },
+    "SUP-0006": {
+      "name": "Ribbon & Box Packaging",
+      "due": 206,
+      "onTimeInFull": 197,
+      "lateCompleted": 6,
+      "openShort": 3,
+      "percent": 95.63
+    }
+  },
+  "firstUsableLot": {
+    "PART001": {
+      "id": "179458b8-4e8d-4c9a-9d5d-e45fe68c8012",
+      "product": "PART001",
+      "name": "Candy Canes (12 ct)",
+      "quantity": "10",
+      "expires": "2028-01-14 14:42:00",
+      "location": "LOC-WARE-001"
+    },
+    "PART002": {
+      "id": "1c9129bd-4003-4e36-a232-46e49e7400e1",
+      "product": "PART002",
+      "name": "Peppermint Bark (8 oz)",
+      "quantity": "1560.0",
+      "expires": "2027-01-02 16:48:00",
+      "location": "LOC-WARE-001"
+    },
+    "PART003": {
+      "id": "111f92ef-a269-4ef6-8e60-475015b0d418",
+      "product": "PART003",
+      "name": "Butter Sugar Cookies (12 ct)",
+      "quantity": "2960.0",
+      "expires": "2027-01-11 14:26:00",
+      "location": "LOC-WARE-001"
+    },
+    "PART004": {
+      "id": "7c6c1fec-05e8-4c04-864c-c1be8d6d942e",
+      "product": "PART004",
+      "name": "Gingerbread Cookies (10 ct)",
+      "quantity": "93",
+      "expires": "2027-01-04 16:46:00",
+      "location": "LOC-WARE-001"
+    },
+    "PART005": {
+      "id": "efc9a110-86dc-4a39-a477-10e2a92ae18d",
+      "product": "PART005",
+      "name": "Gingerbread House Kit",
+      "quantity": "210.0",
+      "expires": "2027-01-09 08:13:00",
+      "location": "LOC-WARE-001"
+    },
+    "PART006": {
+      "id": "ff7cdb7c-2da2-42eb-978b-c5a4f0ccee74",
+      "product": "PART006",
+      "name": "Shortbread Tin",
+      "quantity": "250.0",
+      "expires": "2027-01-10 12:46:00",
+      "location": "LOC-WARE-001"
+    },
+    "PART007": {
+      "id": "0ffff886-2f11-440c-838c-7936e1f4c0b0",
+      "product": "PART007",
+      "name": "Milk Chocolate Truffles (12 ct)",
+      "quantity": "1880.0",
+      "expires": "2027-01-11 11:01:00",
+      "location": "LOC-WARE-001"
+    },
+    "PART008": {
+      "id": "992db0b1-e51d-49d3-8538-01541d1e12ad",
+      "product": "PART008",
+      "name": "Dark Chocolate Santas",
+      "quantity": "60.0",
+      "expires": "2027-01-11 09:28:00",
+      "location": "LOC-WARE-001"
+    },
+    "PART009": {
+      "id": "51ca52a8-a489-4d56-87fe-01083852c8cb",
+      "product": "PART009",
+      "name": "Hot Cocoa Mix (6 pk)",
+      "quantity": "300.0",
+      "expires": "2027-01-24 11:05:00",
+      "location": "LOC-WARE-001"
+    },
+    "PART010": {
+      "id": "6742eed0-28ce-41d8-9e13-4f691b079fe2",
+      "product": "PART010",
+      "name": "Roasted Cinnamon Almonds (8 oz)",
+      "quantity": "1804",
+      "expires": "2027-01-03 11:24:00",
+      "location": "LOC-WARE-001"
+    },
+    "PART011": {
+      "id": "d7fe2bac-d18e-4feb-a9cf-f26c2849e6ab",
+      "product": "PART011",
+      "name": "Honey Roasted Cashews (8 oz)",
+      "quantity": "190.0",
+      "expires": "2027-01-06 09:51:00",
+      "location": "LOC-WARE-001"
+    },
+    "PART012": {
+      "id": "8cd72e81-7c4b-453c-bb15-e2a4f21740c0",
+      "product": "PART012",
+      "name": "Mixed Holiday Nuts (16 oz)",
+      "quantity": "810.0",
+      "expires": "2027-01-05 09:44:00",
+      "location": "LOC-WARE-001"
+    },
+    "PART013": {
+      "id": "6d9a80a5-f2c8-484d-b9bd-c040b7e480ee",
+      "product": "PART013",
+      "name": "Caramel Popcorn Tin",
+      "quantity": "360.0",
+      "expires": "2027-01-11 13:30:00",
+      "location": "LOC-WARE-001"
+    },
+    "PART014": {
+      "id": "05889868-3f55-44bb-983c-ad194380f269",
+      "product": "PART014",
+      "name": "Cranberry Granola Bars (6 ct)",
+      "quantity": "950.0",
+      "expires": "2027-01-27 13:15:00",
+      "location": "LOC-WARE-001"
+    },
+    "PART015": {
+      "id": "263260df-84be-437a-b740-1f8270d31c72",
+      "product": "PART015",
+      "name": "Chocolate Covered Pretzels (8 oz)",
+      "quantity": "1650.0",
+      "expires": "2027-01-11 16:17:00",
+      "location": "LOC-WARE-001"
+    },
+    "PART016": {
+      "id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "product": "PART016",
+      "name": "Gift Basket & Wrap Set",
+      "quantity": "1280.0",
+      "expires": "2027-01-25 15:42:00",
+      "location": "LOC-WARE-001"
+    }
+  },
+  "unavailableLots": [
+    {
+      "id": "364c0237-587f-47e1-821e-b92595de7cc7",
+      "product": "PART015",
+      "name": "Chocolate Covered Pretzels (8 oz)",
+      "quantity": "230",
+      "expires": "2026-11-21 12:01:00",
+      "location": "LOC-WARE-001",
+      "reason": "expired"
+    },
+    {
+      "id": "66e22b76-1e59-46c1-be83-8b60328491aa",
+      "product": "PART007",
+      "name": "Milk Chocolate Truffles (12 ct)",
+      "quantity": "340",
+      "expires": "2026-11-24 14:57:00",
+      "location": "LOC-WARE-001",
+      "reason": "expired"
+    },
+    {
+      "id": "dfed08d5-0030-47df-8786-98d6baad9e6b",
+      "product": "PART004",
+      "name": "Gingerbread Cookies (10 ct)",
+      "quantity": "320",
+      "expires": "2026-11-30 13:01:00",
+      "location": "LOC-WARE-001",
+      "reason": "expired"
+    },
+    {
+      "id": "e8df585d-7a65-4cfa-8c0c-ad79a49d7bdd",
+      "product": "PART016",
+      "name": "Gift Basket & Wrap Set",
+      "quantity": "1766",
+      "expires": "2026-11-30 15:31:00",
+      "location": "LOC-WARE-001",
+      "reason": "expired"
+    },
+    {
+      "id": "43f3edb1-4122-441e-9223-88f96cc8233c",
+      "product": "PART013",
+      "name": "Caramel Popcorn Tin",
+      "quantity": "1725",
+      "expires": "2026-12-02 08:58:00",
+      "location": "LOC-WARE-001",
+      "reason": "expired"
+    },
+    {
+      "id": "e4194691-d29f-4462-af47-aee8c0bc1c63",
+      "product": "PART013",
+      "name": "Caramel Popcorn Tin",
+      "quantity": "90",
+      "expires": "2026-12-02 10:35:00",
+      "location": "LOC-WARE-001",
+      "reason": "expired"
+    },
+    {
+      "id": "58cc1392-b482-4d1d-bb7c-0c4394c3bc79",
+      "product": "PART008",
+      "name": "Dark Chocolate Santas",
+      "quantity": "350",
+      "expires": "2026-12-09 06:03:00",
+      "location": "LOC-WARE-001",
+      "reason": "expired"
+    },
+    {
+      "id": "eddf1318-de95-4631-a79d-f3bf867212cc",
+      "product": "PART014",
+      "name": "Cranberry Granola Bars (6 ct)",
+      "quantity": "270",
+      "expires": "2026-12-09 08:20:00",
+      "location": "LOC-WARE-001",
+      "reason": "expired"
+    },
+    {
+      "id": "a57fa712-6efe-44ee-8478-ef4e90124053",
+      "product": "PART010",
+      "name": "Roasted Cinnamon Almonds (8 oz)",
+      "quantity": "410.0",
+      "expires": "2026-12-12 12:47:00",
+      "location": "LOC-WARE-001",
+      "reason": "below shipping shelf life"
+    },
+    {
+      "id": "553bfb64-4eef-457f-b389-9452a6f42a8e",
+      "product": "PART014",
+      "name": "Cranberry Granola Bars (6 ct)",
+      "quantity": "2190.0",
+      "expires": "2026-12-12 13:44:00",
+      "location": "LOC-WARE-001",
+      "reason": "below shipping shelf life"
+    },
+    {
+      "id": "e551ded5-971f-4a5c-be07-88eefe988740",
+      "product": "PART014",
+      "name": "Cranberry Granola Bars (6 ct)",
+      "quantity": "3152",
+      "expires": "2026-12-14 11:15:00",
+      "location": "LOC-WARE-001",
+      "reason": "below shipping shelf life"
+    },
+    {
+      "id": "d9abe5f0-6cc5-4c2d-afac-3991f6893ea7",
+      "product": "PART003",
+      "name": "Butter Sugar Cookies (12 ct)",
+      "quantity": "1690.0",
+      "expires": "2026-12-14 11:53:00",
+      "location": "LOC-WARE-001",
+      "reason": "below shipping shelf life"
+    },
+    {
+      "id": "04eed56e-0e33-4aa9-bd47-4cc52f112c60",
+      "product": "PART011",
+      "name": "Honey Roasted Cashews (8 oz)",
+      "quantity": "240.0",
+      "expires": "2026-12-14 12:06:00",
+      "location": "LOC-WARE-001",
+      "reason": "below shipping shelf life"
+    },
+    {
+      "id": "4bea335e-fbc7-4961-906f-ada1b31ca591",
+      "product": "PART009",
+      "name": "Hot Cocoa Mix (6 pk)",
+      "quantity": "710.0",
+      "expires": "2026-12-14 15:40:00",
+      "location": "LOC-WARE-001",
+      "reason": "below shipping shelf life"
+    },
+    {
+      "id": "0e501ed1-9ac9-4071-8f08-b0a4ff1d3bde",
+      "product": "PART016",
+      "name": "Gift Basket & Wrap Set",
+      "quantity": "1190.0",
+      "expires": "2026-12-15 06:41:00",
+      "location": "LOC-WARE-001",
+      "reason": "below shipping shelf life"
+    },
+    {
+      "id": "b271d9a8-01cf-4d66-9bd3-0adbbcc15ae0",
+      "product": "PART002",
+      "name": "Peppermint Bark (8 oz)",
+      "quantity": "2239",
+      "expires": "2026-12-15 08:54:00",
+      "location": "LOC-WARE-001",
+      "reason": "below shipping shelf life"
+    },
+    {
+      "id": "5cc8336b-c63e-4ee7-a835-402494662d5b",
+      "product": "PART009",
+      "name": "Hot Cocoa Mix (6 pk)",
+      "quantity": "730.0",
+      "expires": "2026-12-15 10:12:00",
+      "location": "LOC-WARE-001",
+      "reason": "below shipping shelf life"
+    },
+    {
+      "id": "0f9327e6-0253-4692-9dc5-ce1d6618a2ff",
+      "product": "PART013",
+      "name": "Caramel Popcorn Tin",
+      "quantity": "610.0",
+      "expires": "2026-12-15 12:10:00",
+      "location": "LOC-WARE-001",
+      "reason": "below shipping shelf life"
+    },
+    {
+      "id": "79a7fc07-8c2b-4077-966e-62aa595adb0b",
+      "product": "PART004",
+      "name": "Gingerbread Cookies (10 ct)",
+      "quantity": "30.0",
+      "expires": "2026-12-15 12:27:00",
+      "location": "LOC-WARE-001",
+      "reason": "below shipping shelf life"
+    },
+    {
+      "id": "b4c03ccd-0a2f-438b-a705-6af6affe96d9",
+      "product": "PART003",
+      "name": "Butter Sugar Cookies (12 ct)",
+      "quantity": "3570.0",
+      "expires": "2026-12-16 17:11:00",
+      "location": "LOC-WARE-001",
+      "reason": "below shipping shelf life"
+    },
+    {
+      "id": "f62c16b1-19c7-4881-965f-720a1879c41f",
+      "product": "PART014",
+      "name": "Cranberry Granola Bars (6 ct)",
+      "quantity": "2210.0",
+      "expires": "2026-12-17 08:00:00",
+      "location": "LOC-WARE-001",
+      "reason": "below shipping shelf life"
+    },
+    {
+      "id": "aa0ef143-55cf-4cc0-9ff9-34636c87420a",
+      "product": "PART002",
+      "name": "Peppermint Bark (8 oz)",
+      "quantity": "480.0",
+      "expires": "2026-12-17 14:22:00",
+      "location": "LOC-WARE-001",
+      "reason": "below shipping shelf life"
+    },
+    {
+      "id": "5f3a8f3d-4b61-4061-89aa-14f6debeba6b",
+      "product": "PART012",
+      "name": "Mixed Holiday Nuts (16 oz)",
+      "quantity": "1080.0",
+      "expires": "2026-12-17 18:20:00",
+      "location": "LOC-WARE-001",
+      "reason": "below shipping shelf life"
+    },
+    {
+      "id": "071a5339-acf0-4a8d-a46a-041678684f96",
+      "product": "PART012",
+      "name": "Mixed Holiday Nuts (16 oz)",
+      "quantity": "690.0",
+      "expires": "2026-12-18 08:54:00",
+      "location": "LOC-WARE-001",
+      "reason": "below shipping shelf life"
+    },
+    {
+      "id": "f513cf3c-7caf-49ca-8d4e-e3014ebcacee",
+      "product": "PART011",
+      "name": "Honey Roasted Cashews (8 oz)",
+      "quantity": "500.0",
+      "expires": "2026-12-18 18:35:00",
+      "location": "LOC-WARE-001",
+      "reason": "below shipping shelf life"
+    },
+    {
+      "id": "9a647667-7e04-4418-9eb0-6eacf0be926c",
+      "product": "PART011",
+      "name": "Honey Roasted Cashews (8 oz)",
+      "quantity": "250.0",
+      "expires": "2026-12-19 07:23:00",
+      "location": "LOC-WARE-001",
+      "reason": "below shipping shelf life"
+    },
+    {
+      "id": "372c1c4a-8e8c-4073-8847-c591e4355023",
+      "product": "PART006",
+      "name": "Shortbread Tin",
+      "quantity": "780.0",
+      "expires": "2026-12-19 14:02:00",
+      "location": "LOC-WARE-001",
+      "reason": "below shipping shelf life"
+    },
+    {
+      "id": "6e74476b-571d-4c1e-80ab-bf16ab94242b",
+      "product": "PART003",
+      "name": "Butter Sugar Cookies (12 ct)",
+      "quantity": "3910.0",
+      "expires": "2026-12-19 15:05:00",
+      "location": "LOC-WARE-001",
+      "reason": "below shipping shelf life"
+    },
+    {
+      "id": "799afb0e-c7aa-4a9a-bf02-7dbfe43f7bca",
+      "product": "PART014",
+      "name": "Cranberry Granola Bars (6 ct)",
+      "quantity": "1920.0",
+      "expires": "2026-12-19 16:04:00",
+      "location": "LOC-WARE-001",
+      "reason": "below shipping shelf life"
+    },
+    {
+      "id": "9f11feae-5fa5-4333-9b6c-d062d507f7c7",
+      "product": "PART012",
+      "name": "Mixed Holiday Nuts (16 oz)",
+      "quantity": "1060.0",
+      "expires": "2026-12-19 18:23:00",
+      "location": "LOC-WARE-001",
+      "reason": "below shipping shelf life"
+    },
+    {
+      "id": "9047ff54-6e7c-4f99-be67-ebf81e765573",
+      "product": "PART008",
+      "name": "Dark Chocolate Santas",
+      "quantity": "40.0",
+      "expires": "2026-12-20 06:19:00",
+      "location": "LOC-WARE-001",
+      "reason": "below shipping shelf life"
+    },
+    {
+      "id": "03e8cb54-41fb-44b2-ab0d-889da81de0ee",
+      "product": "PART010",
+      "name": "Roasted Cinnamon Almonds (8 oz)",
+      "quantity": "920.0",
+      "expires": "2026-12-20 06:34:00",
+      "location": "LOC-WARE-001",
+      "reason": "below shipping shelf life"
+    },
+    {
+      "id": "aaa39af4-e716-4e5a-a25f-afe48f412ea7",
+      "product": "PART004",
+      "name": "Gingerbread Cookies (10 ct)",
+      "quantity": "30.0",
+      "expires": "2026-12-20 11:49:00",
+      "location": "LOC-WARE-001",
+      "reason": "below shipping shelf life"
+    },
+    {
+      "id": "ac782548-74a1-4cab-b3b1-65c394432361",
+      "product": "PART011",
+      "name": "Honey Roasted Cashews (8 oz)",
+      "quantity": "669",
+      "expires": "2026-12-20 14:00:00",
+      "location": "LOC-WARE-001",
+      "reason": "below shipping shelf life"
+    },
+    {
+      "id": "e5846d51-0537-4111-a501-0ff8ccb43a35",
+      "product": "PART013",
+      "name": "Caramel Popcorn Tin",
+      "quantity": "1110.0",
+      "expires": "2026-12-20 14:32:00",
+      "location": "LOC-WARE-001",
+      "reason": "below shipping shelf life"
+    },
+    {
+      "id": "12f442c5-fa84-4a33-afa6-1f2d7e4aca76",
+      "product": "PART005",
+      "name": "Gingerbread House Kit",
+      "quantity": "170.0",
+      "expires": "2026-12-20 14:51:00",
+      "location": "LOC-WARE-001",
+      "reason": "below shipping shelf life"
+    },
+    {
+      "id": "aacda98c-5e01-4441-8ce5-82e35a56b328",
+      "product": "PART013",
+      "name": "Caramel Popcorn Tin",
+      "quantity": "700.0",
+      "expires": "2026-12-20 15:52:00",
+      "location": "LOC-WARE-001",
+      "reason": "below shipping shelf life"
+    },
+    {
+      "id": "9612fc25-401d-498f-b75f-c62dbed51d5f",
+      "product": "PART007",
+      "name": "Milk Chocolate Truffles (12 ct)",
+      "quantity": "1260.0",
+      "expires": "2026-12-21 10:12:00",
+      "location": "LOC-WARE-001",
+      "reason": "below shipping shelf life"
+    },
+    {
+      "id": "78539c80-7427-4b78-890f-603a3026f17e",
+      "product": "PART008",
+      "name": "Dark Chocolate Santas",
+      "quantity": "100.0",
+      "expires": "2026-12-21 10:40:00",
+      "location": "LOC-WARE-001",
+      "reason": "below shipping shelf life"
+    },
+    {
+      "id": "798109d2-c945-4a27-8eea-3447bd83a53c",
+      "product": "PART010",
+      "name": "Roasted Cinnamon Almonds (8 oz)",
+      "quantity": "1370.0",
+      "expires": "2026-12-21 11:56:00",
+      "location": "LOC-WARE-001",
+      "reason": "below shipping shelf life"
+    },
+    {
+      "id": "ac8dd60e-20c5-4f16-ab88-2d065a8e9d97",
+      "product": "PART009",
+      "name": "Hot Cocoa Mix (6 pk)",
+      "quantity": "1170.0",
+      "expires": "2026-12-23 08:51:00",
+      "location": "LOC-WARE-001",
+      "reason": "below shipping shelf life"
+    },
+    {
+      "id": "cd93a7ec-1e7f-43c8-846a-72e93c37582c",
+      "product": "PART012",
+      "name": "Mixed Holiday Nuts (16 oz)",
+      "quantity": "1020.0",
+      "expires": "2026-12-23 18:48:00",
+      "location": "LOC-WARE-001",
+      "reason": "below shipping shelf life"
+    },
+    {
+      "id": "efcbef4a-6fc6-46fc-babc-2ad17dda4c44",
+      "product": "PART004",
+      "name": "Gingerbread Cookies (10 ct)",
+      "quantity": "30.0",
+      "expires": "2026-12-24 06:56:00",
+      "location": "LOC-WARE-001",
+      "reason": "below shipping shelf life"
+    },
+    {
+      "id": "ac487060-81b5-4e2c-813f-4ff3fc3dac7c",
+      "product": "PART005",
+      "name": "Gingerbread House Kit",
+      "quantity": "110.0",
+      "expires": "2026-12-24 10:00:00",
+      "location": "LOC-WARE-001",
+      "reason": "below shipping shelf life"
+    },
+    {
+      "id": "91befc82-0db9-4f84-9598-06d004377434",
+      "product": "PART006",
+      "name": "Shortbread Tin",
+      "quantity": "920.0",
+      "expires": "2026-12-24 10:38:00",
+      "location": "LOC-WARE-001",
+      "reason": "below shipping shelf life"
+    },
+    {
+      "id": "11d03c9b-6b43-4bb8-a9fb-47d44b40880c",
+      "product": "PART008",
+      "name": "Dark Chocolate Santas",
+      "quantity": "100.0",
+      "expires": "2026-12-24 13:53:00",
+      "location": "LOC-WARE-001",
+      "reason": "below shipping shelf life"
+    },
+    {
+      "id": "617fcb27-461d-4501-8e32-82b72ba26f21",
+      "product": "PART003",
+      "name": "Butter Sugar Cookies (12 ct)",
+      "quantity": "6164",
+      "expires": "2026-12-24 15:30:00",
+      "location": "LOC-WARE-001",
+      "reason": "below shipping shelf life"
+    },
+    {
+      "id": "e69bcf01-c321-4b5d-89d9-87aad3b5dbab",
+      "product": "PART005",
+      "name": "Gingerbread House Kit",
+      "quantity": "300.0",
+      "expires": "2026-12-25 09:05:00",
+      "location": "LOC-WARE-001",
+      "reason": "below shipping shelf life"
+    },
+    {
+      "id": "7f939b4c-7e62-456d-ab81-94b1ffde2dbd",
+      "product": "PART007",
+      "name": "Milk Chocolate Truffles (12 ct)",
+      "quantity": "1620.0",
+      "expires": "2026-12-25 13:02:00",
+      "location": "LOC-WARE-001",
+      "reason": "below shipping shelf life"
+    },
+    {
+      "id": "6858dddc-0d51-406c-b3a9-358ab92b4e80",
+      "product": "PART016",
+      "name": "Gift Basket & Wrap Set",
+      "quantity": "1100.0",
+      "expires": "2026-12-26 17:35:00",
+      "location": "LOC-WARE-001",
+      "reason": "below shipping shelf life"
+    },
+    {
+      "id": "d61bd1d9-3f64-48e8-8843-749a94ad4cf9",
+      "product": "PART003",
+      "name": "Butter Sugar Cookies (12 ct)",
+      "quantity": "3560.0",
+      "expires": "2026-12-27 07:49:00",
+      "location": "LOC-WARE-001",
+      "reason": "below shipping shelf life"
+    },
+    {
+      "id": "c66f134e-588d-4544-a63b-4d639076d743",
+      "product": "PART015",
+      "name": "Chocolate Covered Pretzels (8 oz)",
+      "quantity": "1100.0",
+      "expires": "2026-12-27 08:14:00",
+      "location": "LOC-WARE-001",
+      "reason": "below shipping shelf life"
+    },
+    {
+      "id": "c9931443-42d0-4ca0-8f71-3559bae06872",
+      "product": "PART009",
+      "name": "Hot Cocoa Mix (6 pk)",
+      "quantity": "480.0",
+      "expires": "2026-12-28 08:30:00",
+      "location": "LOC-WARE-001",
+      "reason": "below shipping shelf life"
+    },
+    {
+      "id": "bf3594bd-e82b-4551-8ff8-2c4f4d874f87",
+      "product": "PART015",
+      "name": "Chocolate Covered Pretzels (8 oz)",
+      "quantity": "2710.0",
+      "expires": "2026-12-28 18:02:00",
+      "location": "LOC-WARE-001",
+      "reason": "below shipping shelf life"
+    },
+    {
+      "id": "091494d5-886c-4bf4-8871-bca5096200f8",
+      "product": "PART009",
+      "name": "Hot Cocoa Mix (6 pk)",
+      "quantity": "670.0",
+      "expires": "2026-12-29 07:55:00",
+      "location": "LOC-WARE-001",
+      "reason": "below shipping shelf life"
+    },
+    {
+      "id": "a5103ad1-ee43-4e7b-91d6-f58a949624ac",
+      "product": "PART014",
+      "name": "Cranberry Granola Bars (6 ct)",
+      "quantity": "1270.0",
+      "expires": "2026-12-29 13:06:00",
+      "location": "LOC-WARE-001",
+      "reason": "below shipping shelf life"
+    },
+    {
+      "id": "219f15f8-b9b4-454e-a415-a8ce41812326",
+      "product": "PART005",
+      "name": "Gingerbread House Kit",
+      "quantity": "536",
+      "expires": "2026-12-30 06:30:00",
+      "location": "LOC-WARE-001",
+      "reason": "below shipping shelf life"
+    },
+    {
+      "id": "6f26d1d3-4d7d-4430-ba80-458ca83ffc97",
+      "product": "PART006",
+      "name": "Shortbread Tin",
+      "quantity": "1149",
+      "expires": "2026-12-30 11:31:00",
+      "location": "LOC-WARE-001",
+      "reason": "below shipping shelf life"
+    },
+    {
+      "id": "6af9dd79-b896-4e12-8301-c935b6b131c2",
+      "product": "PART002",
+      "name": "Peppermint Bark (8 oz)",
+      "quantity": "1170.0",
+      "expires": "2026-12-30 11:44:00",
+      "location": "LOC-WARE-001",
+      "reason": "below shipping shelf life"
+    },
+    {
+      "id": "d087019c-c6c4-44d6-816a-ec3ab223000a",
+      "product": "PART011",
+      "name": "Honey Roasted Cashews (8 oz)",
+      "quantity": "410.0",
+      "expires": "2027-01-01 08:47:00",
+      "location": "LOC-WARE-001",
+      "reason": "below shipping shelf life"
+    },
+    {
+      "id": "d205327a-20e4-4eb7-a7a7-1fb601614e7a",
+      "product": "PART004",
+      "name": "Gingerbread Cookies (10 ct)",
+      "quantity": "70.0",
+      "expires": "2027-01-01 11:05:00",
+      "location": "LOC-WARE-001",
+      "reason": "below shipping shelf life"
+    },
+    {
+      "id": "9127f772-062b-4f2c-a565-ae0f5d76edcf",
+      "product": "PART007",
+      "name": "Milk Chocolate Truffles (12 ct)",
+      "quantity": "2900.0",
+      "expires": "2027-01-01 13:11:00",
+      "location": "LOC-WARE-001",
+      "reason": "below shipping shelf life"
+    }
+  ]
+}

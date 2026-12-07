@@ -1,0 +1,77 @@
+{
+  "weatherObservation": {
+    "site": "LOC-WARE-001",
+    "stamp": "2026-12-04T03:30:00Z",
+    "humidity": 75,
+    "source": "Open-Meteo current outdoor relative humidity (2 m)"
+  },
+  "checkedAt": "2026-12-04T03:36:11.200607+00:00",
+  "productsChecked": 24,
+  "pickable": 16,
+  "invalidDateHttpStatus": 400,
+  "supplierKpiStatus": 200,
+  "supplierKpi": {
+    "kpiName": "RushSupplierOTIF",
+    "expandDimension": "supplier",
+    "values": [
+      {
+        "label": "SUP-0001",
+        "value": 93,
+        "details": {
+          "rawValue": 219,
+          "baseValue": 237
+        }
+      },
+      {
+        "label": "SUP-0002",
+        "value": 58,
+        "details": {
+          "rawValue": 128,
+          "baseValue": 221
+        }
+      },
+      {
+        "label": "SUP-0003",
+        "value": 86,
+        "details": {
+          "rawValue": 178,
+          "baseValue": 209
+        }
+      },
+      {
+        "label": "SUP-0004",
+        "value": 89,
+        "details": {
+          "rawValue": 173,
+          "baseValue": 195
+        }
+      },
+      {
+        "label": "SUP-0005",
+        "value": 56,
+        "details": {
+          "rawValue": 111,
+          "baseValue": 199
+        }
+      },
+      {
+        "label": "SUP-0006",
+        "value": 96,
+        "details": {
+          "rawValue": 197,
+          "baseValue": 206
+        }
+      }
+    ]
+  },
+  "humidityKpiStatus": 200,
+  "humidityKpi": {
+    "kpiName": "RushOutdoorHumidity",
+    "values": [
+      {
+        "label": "kpi",
+        "value": 75
+      }
+    ]
+  }
+}
