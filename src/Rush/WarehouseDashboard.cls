@@ -1,0 +1,27 @@
+Class Rush.WarehouseDashboard Extends %DeepSee.UserLibrary.Container
+{
+XData Contents [ XMLNamespace = "http://www.intersystems.com/deepsee/library" ]
+{
+<items>
+<pivot xmlns="http://www.intersystems.com/deepsee/library" name="Supplier reliability" folderName="Holiday Rush" cubeName="RushSupplier" caption="Due purchase orders by supplier" shared="true" public="true" rowHeaderStyle="" showEmptyRows="false">
+  <rowLevel spec="[Vendor].[H1].[Name].Members" text="Supplier"/>
+  <columnLevel spec="[Measures].[%COUNT]" text="Due orders"/>
+  <columnLevel spec="[Measures].[TimelyOrders]" text="On time in full"/>
+  <columnLevel spec="[Measures].[OTIFPercent]" text="On time in full (%)"/>
+</pivot>
+<pivot xmlns="http://www.intersystems.com/deepsee/library" name="Order outcomes" folderName="Holiday Rush" cubeName="RushSupplier" caption="Where receipts fall short" shared="true" public="true">
+  <rowLevel spec="[Outcome].[H1].[Outcome].Members" text="Outcome"/>
+  <columnLevel spec="[Measures].[%COUNT]" text="Orders"/>
+</pivot>
+<pivot xmlns="http://www.intersystems.com/deepsee/library" name="Outdoor humidity" folderName="Holiday Rush" cubeName="RushWeather" caption="Outdoor RH by observation time (UTC)" shared="true" public="true">
+  <rowLevel spec="[Observed].[H1].[Time].Members" text="Observed UTC"/>
+  <columnLevel spec="[Measures].[PeakHumidity]" text="Outdoor relative humidity (%)"/>
+</pivot>
+<dashboard xmlns="http://www.intersystems.com/deepsee/library" name="Monday receiving" folderName="Holiday Rush" title="CrunchCo warehouse" description="Review supplier reliability, incomplete receipts and outdoor humidity before assigning warehouse work." shared="true" public="true" gridRows="10" gridCols="12" showTitleBar="true">
+  <widget name="Suppliers" type="pivot" title="Supplier delivery reliability" dataSource="Holiday Rush/Supplier reliability.pivot" homeRowL="0" homeColL="0" colSpanL="7" rowSpanL="10" showToolbar="true"/>
+  <widget name="OpenOrders" type="pivot" title="Order outcomes" dataSource="Holiday Rush/Order outcomes.pivot" homeRowL="0" homeColL="7" colSpanL="5" rowSpanL="5" showToolbar="true"/>
+  <widget name="Humidity" type="pivot" title="Outdoor relative humidity (%)" dataSource="Holiday Rush/Outdoor humidity.pivot" homeRowL="5" homeColL="7" colSpanL="5" rowSpanL="5" showToolbar="true"/>
+</dashboard>
+</items>
+}
+}
