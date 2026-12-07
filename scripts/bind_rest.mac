@@ -1,0 +1,21 @@
+ROUTINE RushBind
+#include %occStatus
+/// Run in %SYS. Require password authentication for this read-only API.
+Bind()
+    set path="/api/SC/holiday-rush"
+    if '##class(Security.Roles).Exists("RushWarehouseReader") {
+        set sc=##class(Security.Roles).Create("RushWarehouseReader")
+        if 'sc quit sc
+    }
+    new $namespace set $namespace="SC"
+    set r=$system.SQL.Execute("GRANT SELECT ON SC_Data.ProductInventory TO RushWarehouseReader")
+    if r.%SQLCODE<0 quit $$$ERROR($$$GeneralError,r.%Message)
+    set $namespace="%SYS"
+    if ##class(Security.Applications).Exists(path) {
+        set sc=##class(Security.Applications).Get(path,.props)
+        if 'sc quit sc
+        if (props("DispatchClass")'="Rush.Routes")!(props("NameSpace")'="SC") quit $$$ERROR($$$GeneralError,"A different app already uses this path")
+        quit $$$OK
+    }
+    set props("NameSpace")="SC",props("DispatchClass")="Rush.Routes",props("Enabled")=1,props("AutheEnabled")=32
+    quit ##class(Security.Applications).Create(path,.props)
