@@ -2,13 +2,13 @@
 
 **TL;DR** Warehouse staff can see which suppliers deliver complete orders on time, find the earliest safe shipping lot, and open a humidity incident before damp weather damages stock. The app runs in the SC namespace of InterSystems Supply Chain Orchestrator Community Edition. It installs an IRIS dashboard, two Business KPIs, an authenticated inventory API, and a weather integration service.
 
-[Start SCO locally](#run-on-a-local-contest-instance) · [Try the dispatch planner](https://rawcdn.githack.com/renaesop/crunchco-holiday-rush/e36b4c3db174354c68c91c2ce97971dc256f5aea/demo/index.html) · [Watch Sam review the Monday orders (51 seconds, MP4)](https://raw.githubusercontent.com/renaesop/crunchco-holiday-rush/main/verification/monday.mp4) · [Open the supplier call list](#who-should-sam-call-first) · [Reproduce the decisions](#can-we-cover-more-christmas-orders)
+[Start SCO locally](#run-on-a-local-contest-instance) · [Try the dispatch planner](https://rawcdn.githack.com/renaesop/crunchco-holiday-rush/730f77d7bc4d13aee3dda97dd2c53d4c663aaba3/demo/index.html) · [Watch Sam review the Monday orders (51 seconds, MP4)](https://raw.githubusercontent.com/renaesop/crunchco-holiday-rush/main/verification/monday.mp4) · [Open the supplier call list](#who-should-sam-call-first) · [Reproduce the decisions](#can-we-cover-more-christmas-orders)
 
 **Stock check for December 11** · Only **53,123 of 122,783 packs (43.27%)** clear the shipping cutoff. [See which packs can ship](#which-packs-can-ship) before promising a delivery.
 
 ## Try a stock decision in the browser
 
-[Open the dispatch planner](https://rawcdn.githack.com/renaesop/crunchco-holiday-rush/e36b4c3db174354c68c91c2ce97971dc256f5aea/demo/index.html). If the hosting service shows a confirmation, choose **Open the page**. No account or installation is needed. For offline use, download [the same self-contained page](demo/index.html) and open it locally.
+[Open the dispatch planner](https://rawcdn.githack.com/renaesop/crunchco-holiday-rush/730f77d7bc4d13aee3dda97dd2c53d4c663aaba3/demo/index.html). If the hosting service shows a confirmation, choose **Open the page**. No account or installation is needed. For offline use, download [the same self-contained page](demo/index.html) and open it locally.
 
 1. Start with **Dec 14** and **No hold**. With the available stock, the planner fills 89 complete orders against 82 in ship-date order. Select **Defer** and open order **d45bc476** to see which lots it would lose. It needs two candy cane packs.
 2. Open **Who needs a call?** and select **Fewest deferrals**. Sam can still ship 89 orders while contacting four customers instead of six. Download the customer list and the matching ship-date picks. Both use only stock on hand.
@@ -16,6 +16,17 @@
 4. In **What if a delivery arrives?**, try 0, 7 and 14 extra packs. You can keep all 82 original orders and cover 82, 89 or 96 orders respectively. Expand **Which orders could we add?** to see the order IDs. The table and CSVs use only stock already on hand.
 5. Set extra packs to **0** and expand **Reach 89 orders with 5 deferrals**. Move to **4**. Only order **76eb37dc** would have to wait. [See the calculation](#how-many-stores-need-a-call).
 6. Hold lot **179458b8** to simulate a quality check. With 60 eligible packs, coverage drops to 79 orders versus 77 by date. Move the priority date to **Dec 15**. The app keeps the original 77 orders because both plans have identical order, basket and value totals. Reset to compare the two pick lists.
+
+### Which cookie lot should Sam inspect first?
+
+Open **Alert & lot checks** at the default 85% test step. Check the room and package seals first. The outdoor reading cannot establish damage. The 28 orders that need cookies through Monday use 148 packs from five lots. Two gingerbread lots have consequences after Monday.
+
+| Hold one lot from Dec 11 | Packs due through Dec 14 | First uncovered order | Packs short through Dec 24 |
+|---|---:|---|---:|
+| `258f96f8` | 14 | Dec 23 · `9693747f` | 13 |
+| `7c6c1fec` | 39 | Dec 24 · `acae8c74` | 2 |
+
+Inspect `258f96f8` first. Despite its smaller Monday commitment, losing it leaves the earlier and larger gap. Other lots can cover any one of the remaining three holds. Each row starts from the same 89 orders, so the gaps cannot be added. Open **Order CSV** for the original lots, replacements and uncovered packs on each order that needs that product. The [independent check](tests/check_inspections.py) rebuilds stock each ship day and enforces the 22-day minimum.
 
 ### Who can trace the missing shipment?
 
@@ -62,7 +73,7 @@ Open one of the three checks above the plan. Each opens in place and leaves the 
 |---|---|---|
 | Who owes us stock? | In **Supplier performance**, choose Cocoa Ridge Chocolatiers. | Of 209 orders due, 178 arrived on time in full, 23 arrived late and 8 are still short. Find the 440 missing packs on PO `2f68421d`. Each short PO appears once with its missing lines. |
 | Can the same lot go out tomorrow? | In **Check shelf life**, keep PART004 and switch between Dec 10 and Dec 11. | The Jan 1 lot has 22 days left on Dec 10, then only 21. The first eligible lot changes from 70 units to 93 units expiring Jan 4. The comparison holds stock constant. |
-| Will repeated readings flood the queue? | In **Alert replay**, follow the six readings from left to right. | At 85% the issue opens. It stays open at 91% and 79%, closes at 75%, then reopens at 88%. These steps replay an [isolated SCO test](verification/alerts.json). The separate 75% reading on Dec 4 is a saved outdoor observation. |
+| Will repeated readings flood the queue? | In **Alert & lot checks**, follow the six readings from left to right. | At 85% the issue opens. It stays open at 91% and 79%, closes at 75%, then reopens at 88%. These steps replay an [isolated SCO test](verification/alerts.json). The separate 75% reading on Dec 4 is a saved outdoor observation. |
 
 The browser runs the [allocation logic](demo/planner.js) and [warehouse checks](demo/checks.js) locally. It combines the Dec 11 contest snapshot with the [verified SCO shortage lines](demo/shortages.csv) and [recorded KPI results](verification/native-http.json). Both plans recalculate from the remaining lots, order requirements and OpenEvolve weights. The hosted page never writes to SCO. Install the native app below for live inventory queries and weather ingestion.
 
@@ -72,6 +83,7 @@ To rebuild, point `RUSH_DATASET` at the [pinned case files](#verify-without-a-mo
 python3 demo/build.py "$RUSH_DATASET"
 python3 tests/check_demo.py "$RUSH_DATASET"
 python3 tests/check_warehouse.py "$RUSH_DATASET"
+python3 tests/check_inspections.py "$RUSH_DATASET"
 ```
 
 ## Run on a local contest instance
@@ -396,7 +408,7 @@ The installer was also run end to end in a fresh official container on ARM64. Al
 | Embedded Python | [Order loader](scripts/refresh_iris.py) computes 1,267 due orders using native SCO data. [Reservations](scripts/wave.py) and [dispatch](scripts/dispatch.py) query live lots in SC. | + |
 | Docker Container Usage | [Compose configuration](compose.yaml), [installation commands](#run-on-a-local-contest-instance) and [warehouse task](#which-pickups-can-leave-today). | + |
 | IPM Package Deployment | [IPM archive on GitHub](ipm/crunchco-lots-1.0.0.tgz) for the SCO lot picker · [Install with zpm load](#install-the-lot-picker-with-ipm) · [242 CSV checks](verification/ipm.json). Distributed directly from this repository. | + |
-| Online Demo | [Dispatch planner](https://rawcdn.githack.com/renaesop/crunchco-holiday-rush/e36b4c3db174354c68c91c2ce97971dc256f5aea/demo/index.html) · No login. Review supplier shortages, check lot eligibility, replay a humidity incident or change the dispatch plan. [Walkthrough](#try-a-stock-decision-in-the-browser) · [Browser checks](verification/demo.json) | + |
+| Online Demo | [Dispatch planner](https://rawcdn.githack.com/renaesop/crunchco-holiday-rush/730f77d7bc4d13aee3dda97dd2c53d4c663aaba3/demo/index.html) · No login. Review supplier shortages, check lot eligibility, replay a humidity incident or change the dispatch plan. [Walkthrough](#try-a-stock-decision-in-the-browser) · [Browser checks](verification/demo.json) | + |
 | Implement an InterSystems Community Idea | [DPI-I-710 · Run IRIS BI from Streamlit](https://ideas.intersystems.com/ideas/DPI-I-710). Sam can switch between missing deliveries and late arrivals. [Try it](#who-should-sam-call-first) · [Native pivot execution](src/Rush/ReceivingBI.cls) · [Streamlit](bi/receiving.py) · [Live result](verification/receiving.png) | + |
 | Find a Bug in Supply Chain Orchestrator | | |
 | Complete the Survey | | |

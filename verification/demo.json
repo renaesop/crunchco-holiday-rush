@@ -1,7 +1,7 @@
 {
-  "verifiedAt": "2026-12-13T20:01:48+00:00",
-  "demo": "https://rawcdn.githack.com/renaesop/crunchco-holiday-rush/e36b4c3db174354c68c91c2ce97971dc256f5aea/demo/index.html",
-  "sha256": "7ecf3573e670410176a9c0424b9af8c422c75977b0af4b40945624e3eab54eeb",
+  "verifiedAt": "2026-12-13T22:00:23+00:00",
+  "demo": "https://rawcdn.githack.com/renaesop/crunchco-holiday-rush/730f77d7bc4d13aee3dda97dd2c53d4c663aaba3/demo/index.html",
+  "sha256": "1c6eb214710fff0021596883d2de4d84f59a6f6bef72e8f6782527083feb9d0c",
   "organizerCommit": "90f15b90705043aab2cd79092db925acc3604a62",
   "SCOExportSHA256": "51d90951168a2899eb07c701c23a84b51c305cbcf82b5cb10d5b8a2faa0e41fb",
   "browser": "Chromium, fresh contexts, public URL, no credentials",
@@ -50,9 +50,10 @@
     "Count distinct customer IDs on deferred bookings. Match each name, order ID, account, committed ship date, basket count and amount in both exports to the organizer files.",
     "With the delivery estimate at its maximum, reconstruct ship-date picks from current stock alone for both handoff choices. Compare all 32 new CSV files per viewport across eight eligible scenarios.",
     "Compare all shelf-life totals against productInventory.csv with and without a held lot. Read back each forward-date export and two held-lot exports. Check the three Monday replacement lookups.",
-    "Read all five receiving downloads. Check every purchase order once, each missing line and its quantity, the shipment ID, carrier and next action against the original carrier and shipment files and the verified SCO extract."
+    "Read all five receiving downloads. Check every purchase order once, each missing line and its quantity, the shipment ID, carrier and next action against the original carrier and shipment files and the verified SCO extract.",
+    "For each cookie lot needed through the priority date, independently recompute daily earliest-expiry allocations without that lot. Compare the before and after lot IDs, quantities, first uncovered order and every shortfall with the CSV. Check 24 planner settings on desktop and six at each mobile width."
   ],
-  "reproduce": "python3 tests/check_demo.py \"$RUSH_DATASET\" --url https://rawcdn.githack.com/renaesop/crunchco-holiday-rush/e36b4c3db174354c68c91c2ce97971dc256f5aea/demo/index.html",
+  "reproduce": "python3 tests/check_demo.py \"$RUSH_DATASET\" --url https://rawcdn.githack.com/renaesop/crunchco-holiday-rush/730f77d7bc4d13aee3dda97dd2c53d4c663aaba3/demo/index.html",
   "warehouseChecksByViewportWidth": {
     "1366": {
       "suppliers": 6,
@@ -155,7 +156,7 @@
     }
   },
   "inventorySHA256": "18791bc28acfb60d9817953a66834a31b1417be0d794702c0a09ca5274315104",
-  "reproduceWarehouse": "python3 tests/check_warehouse.py \"$RUSH_DATASET\" --url https://rawcdn.githack.com/renaesop/crunchco-holiday-rush/e36b4c3db174354c68c91c2ce97971dc256f5aea/demo/index.html",
+  "reproduceWarehouse": "python3 tests/check_warehouse.py \"$RUSH_DATASET\" --url https://rawcdn.githack.com/renaesop/crunchco-holiday-rush/730f77d7bc4d13aee3dda97dd2c53d4c663aaba3/demo/index.html",
   "shipDateReview": {
     "priorityThrough": "2026-12-14",
     "heldLot": null,
@@ -267,5 +268,150 @@
       "supplyShipments.csv",
       "demo/shortages.csv"
     ]
-  }
+  },
+  "inspectionChecksByViewportWidth": {
+    "1366": {
+      "scenarios": 24,
+      "downloads": 120,
+      "orderRows": 4835,
+      "default": {
+        "258f96f8": {
+          "packs": 14,
+          "orders": 6,
+          "short": 13,
+          "first": [
+            23,
+            "9693747f"
+          ]
+        },
+        "7c6c1fec": {
+          "packs": 39,
+          "orders": 16,
+          "short": 2,
+          "first": [
+            24,
+            "acae8c74"
+          ]
+        },
+        "efc9a110": {
+          "packs": 22,
+          "orders": 19,
+          "short": 0,
+          "first": null
+        },
+        "ff7cdb7c": {
+          "packs": 8,
+          "orders": 8,
+          "short": 0,
+          "first": null
+        },
+        "111f92ef": {
+          "packs": 65,
+          "orders": 23,
+          "short": 0,
+          "first": null
+        }
+      },
+      "errors": []
+    },
+    "390": {
+      "scenarios": 6,
+      "downloads": 30,
+      "orderRows": 1259,
+      "default": {
+        "258f96f8": {
+          "packs": 14,
+          "orders": 6,
+          "short": 13,
+          "first": [
+            23,
+            "9693747f"
+          ]
+        },
+        "7c6c1fec": {
+          "packs": 39,
+          "orders": 16,
+          "short": 2,
+          "first": [
+            24,
+            "acae8c74"
+          ]
+        },
+        "efc9a110": {
+          "packs": 22,
+          "orders": 19,
+          "short": 0,
+          "first": null
+        },
+        "ff7cdb7c": {
+          "packs": 8,
+          "orders": 8,
+          "short": 0,
+          "first": null
+        },
+        "111f92ef": {
+          "packs": 65,
+          "orders": 23,
+          "short": 0,
+          "first": null
+        }
+      },
+      "errors": []
+    },
+    "320": {
+      "scenarios": 6,
+      "downloads": 30,
+      "orderRows": 1259,
+      "default": {
+        "258f96f8": {
+          "packs": 14,
+          "orders": 6,
+          "short": 13,
+          "first": [
+            23,
+            "9693747f"
+          ]
+        },
+        "7c6c1fec": {
+          "packs": 39,
+          "orders": 16,
+          "short": 2,
+          "first": [
+            24,
+            "acae8c74"
+          ]
+        },
+        "efc9a110": {
+          "packs": 22,
+          "orders": 19,
+          "short": 0,
+          "first": null
+        },
+        "ff7cdb7c": {
+          "packs": 8,
+          "orders": 8,
+          "short": 0,
+          "first": null
+        },
+        "111f92ef": {
+          "packs": 65,
+          "orders": 23,
+          "short": 0,
+          "first": null
+        }
+      },
+      "errors": []
+    }
+  },
+  "cookieInspection": {
+    "snapshot": "2026-12-11",
+    "priorityThrough": "2026-12-14",
+    "ordersThroughPriorityWithCookies": 28,
+    "cookiePacksThroughPriority": 148,
+    "cookieLotsThroughPriority": 5,
+    "proposalOrders": 89,
+    "horizon": "2026-12-24",
+    "scope": "Each scenario withholds one lot independently. No orders, stock or issues are modified."
+  },
+  "reproduceInspections": "python3 tests/check_inspections.py \"$RUSH_DATASET\" --url https://rawcdn.githack.com/renaesop/crunchco-holiday-rush/730f77d7bc4d13aee3dda97dd2c53d4c663aaba3/demo/index.html"
 }
