@@ -1,0 +1,20 @@
+[
+  {
+    "supplier": "Cocoa Ridge Chocolatiers",
+    "po": "2f68421d-1b40-48d9-ad24-8b4606521a6e",
+    "shipments": "d9882c88-e199-4d8b-a7c6-42243814230c",
+    "carrier": "CAR002",
+    "missing": "440",
+    "due": "2026-12-10",
+    "eta": "2026-12-08"
+  },
+  {
+    "supplier": "Harvest Hollow Nut Co.",
+    "po": "01ac1c54-93bf-4164-8cdc-500647159ff0",
+    "shipments": "cbe56f78-404e-4c9c-9dae-1df0fc329629",
+    "carrier": "CAR001",
+    "missing": "210",
+    "due": "2026-12-11",
+    "eta": "2026-12-08"
+  }
+]

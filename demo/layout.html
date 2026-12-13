@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Dispatch planner · CrunchCo</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+:root{--pine:#123e37;--mint:#adf0c2;--ink:#182f2b;--muted:#526865;--paper:#f5f6f1;--line:#d6dfd7}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+header{background:var(--pine);color:white}
+.wrap,main{max-width:1220px;margin:auto;padding:0 4%}
+.wrap,.brand,.controls,.line,nav,.hero,.downloads,#filters{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.wrap,.hero,.line{justify-content:space-between}
+.wrap{padding-block:15px}
+.brand{font-weight:750;font-size:20px;letter-spacing:-.04em;gap:8px}
+.brand span{font-size:13px;font-weight:500;letter-spacing:0;color:#ccdfd6;margin-left:7px;padding:2px 0 2px 14px;border-left:1px solid #77a697}
+a{color:inherit;text-underline-offset:3px}
+nav{color:#d8ebe0;font-size:13px}
+h1,h2,h3,p{margin:0}
+h1{font:500 clamp(34px,3.25vw,48px)/1.1 Georgia,serif;letter-spacing:-.043em;color:var(--pine)}
+h2{font-size:22px;line-height:1.24;letter-spacing:-.03em}
+h3{font-size:16px}
+.hero{padding:29px 0 23px;gap:22px}
+.hero p{margin-top:8px;color:var(--muted);font-size:14px}
+.controls{align-items:end;gap:9px}
+label{display:grid;gap:5px;font-size:12px;font-weight:650}
+select,input,button{min-width:0;font-weight:500;line-height:1.4;font-family:inherit;font-size:14px;border-radius:7px;background:white;color:var(--ink);padding:9px 11px;border:1px solid #b8c9bd;min-height:40px;max-width:100%}
+button,select,summary{cursor:pointer}
+button{font-weight:600}
+button:hover,select:hover{background:#e1ede4}
+:focus-visible{outline:3px solid #ce7224;outline-offset:2px}
+small{font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+.desk{display:grid;grid-template-columns:1.65fr 1fr;gap:17px;align-items:stretch}
+.card{border-radius:13px;padding:21px 23px;border:1px solid var(--line);background:white;min-width:0}
+.lead{color:white;background:var(--pine);border-color:var(--pine)}
+.lead small{color:#c3e6cf}
+.lead p,.next p{margin-top:6px;font-size:14px}
+.lead p{color:#daeee4}
+#results{display:grid;grid-template-columns:1fr 1fr 1.24fr;border-block:1px solid #49786a;margin:14px 0 17px;padding:15px 0;gap:12px}
+.metric small{font-size:11px;letter-spacing:.045em}
+.metric strong{display:block;font-size:clamp(25px,3.15vw,40px);line-height:1.35;letter-spacing:-.04em}
+em{font-size:13px;font-style:normal;color:var(--mint)}
+.next{background:#fff0da;border-color:#efdaba}
+.next h2{font-size:26px;margin-top:13px}
+.next small,.next summary{color:#7e4209}
+.next p{color:#57442c}
+summary{font-weight:650;font-size:14px;margin-top:14px}
+.shipment,.lot{display:grid;gap:3px;padding:12px 0;border-top:1px solid #d6c6ac;font-size:14px}
+.shipment:first-child{margin-top:10px}
+code{font-size:12px;overflow-wrap:anywhere}
+.tablecard{margin-top:17px}
+#bar{display:flex;gap:3px;height:10px;margin:16px 0 12px;border-radius:4px;overflow:hidden}
+.Defer{--key:#cc5931}.Add{--key:#0e9269}.Keep{--key:#34629b}.Wait{--key:#b5c1bc}
+#bar span,.filter:not(.All,.Changes)::before{background:var(--key)}
+#filters{gap:4px}
+.filter{border:0;padding:8px 10px;min-height:36px;font-size:13px}
+.filter:not(.All,.Changes)::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+button[aria-pressed=true]{background:var(--pine);color:white}
+#showing,.hint,footer{color:var(--muted);font-size:13px}
+input{width:176px}
+#scroll{max-height:424px;overflow:auto;margin-top:12px}
+table{width:100%;border-collapse:collapse;white-space:nowrap}
+th,td{text-align:right;padding:8px 14px;border-bottom:1px solid #e5eae5}
+th{position:sticky;top:0;background:#edf1eb;color:#415c52;font-size:12px;font-weight:650}
+td:nth-child(-n+3),th:nth-child(-n+3){text-align:left}
+tr:hover{background:#f7f9f5}
+.badge{padding:3px 9px;border-radius:4px;font-size:13px;display:inline-block;font-weight:600}
+.badge.Defer{background:#ffe7dc;color:#942d0f}.badge.Add{background:#d8f5e8;color:#00593c}
+.badge.Keep{background:#e6efff;color:#1c4780}.badge.Wait{background:#edf1ef;color:#435046}
+.trace{min-height:30px;border:none;background:transparent;font:600 14px ui-monospace,monospace;color:#16594d;padding:3px 0;text-decoration:underline;text-underline-offset:3px}
+.hint{margin-top:6px}
+#empty{text-align:center;padding:15px}
+.downloads{gap:8px}
+.end{margin-top:17px}
+footer{padding:20px 0 32px}
+pre{white-space:pre-wrap;overflow-wrap:anywhere}
+dialog{padding:22px;border:none;border-radius:14px;color:inherit;width:min(800px,94vw);max-height:85vh}
+dialog::backdrop{background:#0b211e95}
+#uid,.lot code{color:var(--muted)}
+#brief{padding:10px 0 15px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.pair>div{min-width:0}
+.pair h3{border-bottom:1px solid var(--pine);padding-bottom:7px;margin-bottom:10px}
+.lot{border-color:var(--line);padding-block:8px}
+.lot:first-child{border:0}
+.loss{color:#922c00;font-weight:600}
+@media(max-width:900px){.desk{grid-template-columns:1fr}.hero{gap:14px}.card{padding:18px}#results strong{font-size:32px}.wrap,main{padding-inline:3%}}
+@media(max-width:610px){
+ .wrap{gap:6px}.hero{padding:19px 0 16px}.hero p,nav{font-size:12px}.brand{font-size:18px}
+ .card{padding:15px}.desk{gap:12px}.controls{display:grid;grid-template-columns:.75fr 1.25fr auto;width:100%;gap:5px}.controls>*{min-width:0}
+ select,button{padding:8px;font-size:13px}label{font-size:11px}
+ .lead .line{gap:3px}#results{display:grid;grid-template-columns:1fr;padding:10px 0;gap:9px}
+ .metric{display:grid;grid-template-columns:1fr auto;align-items:center}#results strong{font-size:25px}
+ .metric em{grid-column:1/-1;text-align:right;font-size:12px}
+ .pair{grid-template-columns:1fr}th,td{padding:7px 9px}.filter{padding:6px 8px}
+ .tablecard{margin-top:12px}.hint{font-size:12px}.line{gap:7px}#search{flex:1}
+ .downloads button{font-size:12px}.next h2{font-size:22px}.next .line{font-size:13px}
+}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<div class="brand">
+<svg width="29" height="29" viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="#b8f2bf" stroke-linejoin="round" stroke-width="2"><path d="m16 2 13 7v14l-13 7-13-7V9zM3 9l13 7 13-7M16 16v14M9 6l13 7v6"/></svg>
+CrunchCo<span>Dispatch planner</span></div>
+<nav>SCO snapshot · Dec 11, 2026 <a href="https://github.com/renaesop/crunchco-holiday-rush">Source ↗</a></nav>
+</div></header>
+<main>
+<section class="hero">
+<div><h1>What can we ship today?</h1><p>Warehouse 001 · 146 orders due by Dec 24 · On-hand stock only</p></div>
+<div class="controls">
+<label>Prioritize through<select id="day"><option value="14">Dec 14</option><option value="15">Dec 15</option><option value="16">Dec 16</option></select></label>
+<label>Hold a candy cane lot<select id="lot"><option value="">No hold</option></select></label>
+<button id="reset">Reset</button>
+</div>
+</section>
+<div class="desk">
+<section class="card lead" aria-live="polite">
+<div class="line"><small>OpenEvolve plan</small><small>vs. date priority</small></div>
+<div id="results"></div><h2 id="trade"></h2><p id="protected"></p></section>
+<section class="card next">
+<div class="line"><small>Replenishment</small><b id="stock"></b></div>
+<h2 id="gap"></h2><p id="reason"></p>
+<details><summary>Trace two incoming shipments</summary><div id="trace"></div>
+<p>Both shipments missed their estimated arrival. Confirm receipt and shelf life before assigning these packs.</p></details>
+</section>
+</div>
+<section class="card tablecard">
+<div class="line"><h2>Order review</h2><span id="showing"></span></div>
+<p class="hint">Defer loses coverage. Add gains it. Keep is covered by both plans. Wait is covered by neither. Select an order ID to compare lots.</p>
+<div id="bar" aria-hidden="true"></div>
+<div class="line"><div id="filters" role="group" aria-label="Order status"></div>
+<input type="search" id="search" aria-label="Search order IDs" placeholder="Find order ID"></div>
+<div id="scroll" tabindex="0" role="region" aria-label="Order comparison">
+<table><thead><tr><th>Decision</th><th>Order ID</th><th>Ship by</th><th>Baskets</th><th>Candy packs</th><th>Value</th></tr></thead>
+<tbody id="tablebody"></tbody></table><p id="empty" hidden>No matching orders. Try another filter.</p></div>
+<div class="line end"><div><b>Review pick lists</b><p class="hint">Choose one plan. Combining the files would count stock twice.</p></div>
+<div class="downloads"><button id="before">Date priority ↓ CSV</button><button id="after">OpenEvolve ↓ CSV</button></div></div>
+</section>
+<footer>Read-only simulation using the InterSystems holiday case. All changes stay in this browser. Lots expiring through Jan 1, 2027 are excluded. Held lots are removed before either plan runs. The two shipment records came from SCO. No live connection is required.
+<details><summary>Data and licenses</summary><pre><!--NOTICES--></pre></details>
+</footer>
+<dialog id="inspect" aria-labelledby="order">
+<div class="line"><h2 id="order"></h2><button id="close" autofocus>Close</button></div>
+<code id="uid"></code><p id="brief"></p>
+<div class="pair"><div><h3>Date priority</h3><div id="base"></div></div><div><h3>OpenEvolve plan</h3><div id="proposal"></div></div></div>
+</dialog>
+<noscript>JavaScript is required to calculate allocations.</noscript>
+</main>
+<script>
+/*CODE*/
+</script>
+</body></html>

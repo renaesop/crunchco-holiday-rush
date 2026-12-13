@@ -1,0 +1,180 @@
+"use strict";
+const data = /*DATA*/;
+const {orders, lots, parts, weights, calls} = data;
+const sum = (a, f) => a.reduce((n, x) => n + f(x), 0);
+const stats = rows => [rows.length, sum(rows, o => o.baskets), sum(rows, o => o.cents)];
+const byPart = f => Object.fromEntries(Object.keys(lots).map(p => [p, f(p)]));
+const need = rows => byPart(p => sum(rows, o => o.needs[p] || 0));
+
+// Same ranking, fallback and ties as scripts/reserve.py. Inputs are in ship-date order.
+function plan(day, held) {
+  const stock = byPart(p => sum(lots[p], ([, id, qty]) => id === held ? 0 : qty));
+  function admit(queue, left) {
+    return queue.filter(o => {
+      const bill = Object.entries(o.needs);
+      if (bill.some(([p, q]) => q > left[p])) return false;
+      for (const [p, q] of bill) left[p] -= q;
+      return true;
+    });
+  }
+  const left = {...stock}, early = orders.filter(o => o.day <= day);
+  const fixed = admit(early, left), rest = orders.slice(early.length);
+  const demand = need(rest);
+  const pressure = byPart(p => demand[p] ? Math.max(0, Math.floor(1000 * (demand[p] - left[p]) / demand[p])) : 0);
+  function score(o) {
+    const cost = sum(Object.entries(o.needs), ([p,q]) => q * pressure[p]);
+    return weights[0] * cost - weights[1] * 1000 * o.baskets - weights[2] * Math.floor(o.cents / 5)
+      + weights[3] * 100 * (o.day - rest[0].day);
+  }
+  const base = fixed.concat(admit(rest, {...left}));
+  const ranked = fixed.concat(admit([...rest].sort((a,b) => score(a) - score(b)), {...left}));
+  const a = stats(base), b = stats(ranked);
+  const use = b.every((n,i) => n >= a[i]) && b.some((n,i) => n > a[i]);
+  const proposal = use ? orders.filter(o => ranked.includes(o)) : base;
+  const both = orders.filter(o => base.includes(o) || proposal.includes(o));
+  const gap = Math.max(0, need(both).PART001 - stock.PART001);
+  const label = o => base.includes(o) ? (proposal.includes(o) ? "Keep" : "Defer")
+    : (proposal.includes(o) ? "Add" : "Wait");
+  return {day, held, base, proposal, gap, label, stock, early, fixed};
+}
+
+// Consume whole orders in ship-date order, earliest expiry then lot ID for each part.
+function picks(accepted, held) {
+  const bins = byPart(p => lots[p].filter(x => x[1] !== held).map(x => [...x]));
+  const moves = [];
+  for (const o of accepted) for (const [part, quantity] of Object.entries(o.needs)) {
+    let left = quantity;
+    while (left) {
+      const lot = bins[part][0];
+      if (!lot) throw Error("No eligible stock for " + part);
+      const n = Math.min(left, lot[2]);
+      moves.push([o.id, part, lot[1], n, lot[0]]);
+      lot[2] -= n;
+      left -= n;
+      if (!lot[2]) bins[part].shift();
+    }
+  }
+  return moves;
+}
+
+const $ = id => document.getElementById(id);
+const money = n => (n/100).toLocaleString("en-US", {style:"currency", currency:"USD"});
+const short = id => id.slice(0,8);
+const actions = ["Defer", "Add", "Keep", "Wait"];
+const count = action => orders.filter(o => state.label(o) === action).length;
+const node = (tag, text, cls) => {
+  const e = document.createElement(tag);
+  e.textContent = text;
+  if (cls) e.className = cls;
+  return e;
+};
+let state, active;
+function details(o) {
+  $("order").textContent = "Order " + short(o.id);
+  $("uid").textContent = o.id;
+  $("brief").textContent = "Due Dec " + o.day + " · " + o.baskets + " baskets · " + money(o.cents);
+  for (const key of ["base", "proposal"]) {
+    const box = $(key);
+    box.replaceChildren();
+    const rows = state[key+"Picks"].filter(r => r[0] === o.id);
+    if (!rows.length) {
+      box.append(node("p", "No stock assigned in this plan."));
+      const left = need(state[key]);
+      for (const [p,q] of Object.entries(o.needs)) {
+        const shortfall = q + left[p] - state.stock[p];
+        if (shortfall > 0) box.append(node("p", "Short by " + shortfall + " × " + parts[p], "loss"));
+      }
+      continue;
+    }
+    for (const [,p,id,q,t] of rows) {
+      const line = node("div", "", "lot");
+      line.append(node("b", q + " × " + parts[p]), node("span", "Exp. " + t.slice(0,10)), node("code", id));
+      box.append(line);
+    }
+  }
+  $("inspect").showModal();
+}
+function list() {
+  const term = $("search").value.trim().toLowerCase();
+  const view = orders.filter(o => o.id.includes(term) && (active === "All" ||
+    (active === "Changes" ? ["Defer","Add"].includes(state.label(o)) : state.label(o) === active)));
+  view.sort((a,b) => actions.indexOf(state.label(a)) - actions.indexOf(state.label(b)));
+  $("tablebody").replaceChildren();
+  for (const o of view) {
+    const tr = $("tablebody").insertRow(), action = state.label(o);
+    tr.insertCell().append(node("span", action, "badge " + action));
+    const btn = node("button", short(o.id) + " ↗", "trace");
+    btn.onclick = () => details(o);
+    btn.setAttribute("aria-label", "Review lots for order " + o.id);
+    tr.insertCell().append(btn);
+    for (const text of ["Dec "+o.day, o.baskets, o.needs.PART001 || 0, money(o.cents)]) tr.insertCell().textContent = text;
+  }
+  $("empty").hidden = !!view.length;
+  $("showing").textContent = view.length + " of " + orders.length;
+  $("scroll").scrollTop = 0;
+  for (const b of $("filters").children) b.setAttribute("aria-pressed", String(b.dataset.action === active));
+}
+function render() {
+  state = plan(+$("day").value, $("lot").value);
+  for (const key of ["base", "proposal"]) state[key+"Picks"] = picks(state[key], state.held);
+  const a = stats(state.base), b = stats(state.proposal);
+  $("results").replaceChildren();
+  for (const [i,title] of ["Complete orders","Gift baskets","Order value"].entries()) {
+    const item = node("div", "", "metric");
+    const fmt = i === 2 ? money : String;
+    item.append(node("small", title), node("strong",fmt(b[i])),node("em","+"+fmt(b[i]-a[i])+" vs. "+fmt(a[i])));
+    $("results").append(item);
+  }
+  const lost = count("Defer"), added = count("Add");
+  $("trade").textContent = lost ? added+" orders gain stock. "+lost+" lose it." : "Keep the original bookings.";
+  $("protected").textContent = state.fixed.length + " of " + state.early.length +
+    " orders due through Dec " + state.day + " fit in both plans. " +
+    (lost ? "Contact the affected stores before switching." : "No safe improvement with the current policy.");
+  $("stock").textContent = state.stock.PART001+" eligible packs";
+  $("gap").textContent = state.gap ? "Find "+state.gap+" more packs" : "No extra packs for a swap";
+  $("reason").textContent = state.gap ?
+    "To cover both sets of bookings, confirm delivery of extra candy canes. Call "+calls[0].supplier+" first." :
+    "Both plans cover the same orders. Check overdue shipments before promising any waiting orders.";
+  $("bar").replaceChildren();
+  $("filters").replaceChildren();
+  active = added || lost ? "Changes" : "All";
+  $("search").value = "";
+  for (const action of ["Changes", ...actions, "All"]) {
+    const n = action === "Changes" ? added+lost : action === "All" ? orders.length : count(action);
+    const btn = node("button", action+" "+n, "filter "+action);
+    btn.dataset.action = action;
+    btn.onclick = () => {active = action; list()};
+    $("filters").append(btn);
+    if (actions.includes(action) && n) {
+      const band = node("span", "",action);
+      band.style.flex = n;
+      band.title = action+" "+n;
+      $("bar").append(band);
+    }
+  }
+  list();
+}
+function download(key) {
+  const rows = state[key+"Picks"];
+  const raw = ["order,part,lot,quantity,expires", ...rows.map(r => r.join(","))].join("\r\n")+"\r\n";
+  const url = URL.createObjectURL(new Blob([raw], {type:"text/csv;charset=utf-8"}));
+  const a = document.createElement("a");
+  a.download = "review-"+key+"-dec"+state.day+"-"+(short(state.held)||"all")+".csv";
+  a.href = url;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 3000);
+}
+for (const [date, id, n] of lots.PART001) $("lot").add(new Option(short(id)+" · "+n+" packs",id));
+for (const item of calls) {
+  const block = node("div","","shipment");
+  block.append(node("b", item.supplier), node("span", item.missing+" packs outstanding · Due Dec "+item.due.slice(-2)),
+    node("div",item.carrier+" · ETA Dec "+Number(item.eta.slice(-2))), node("code","PO "+item.po),node("code","Shipment "+item.shipments));
+  $("trace").append(block);
+}
+$("day").onchange = $("lot").onchange = render;
+$("search").oninput = list;
+$("reset").onclick = () => { $("day").value = "14"; $("lot").value = ""; render() };
+$("before").onclick = () => download("base");
+$("after").onclick = () => download("proposal");
+$("close").onclick = () => $("inspect").close();
+render();
