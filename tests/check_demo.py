@@ -6,6 +6,7 @@ import argparse
 import csv
 import json
 import sys
+import time
 from datetime import date, timedelta
 from itertools import combinations
 from pathlib import Path
@@ -143,6 +144,67 @@ def scheduled_rows(plan, bins):
             yield order, part, lot, qty, expiry, day.isoformat(), str(remaining)
 
 
+def check_handoff(page, data, bins, orders, base, proposal, day, hold):
+    """Check the customer grouping and both exports with the slider at maximum."""
+    panel = page.locator("#handoff")
+    if len(proposal) == len(base):
+        assert panel.is_hidden()
+        return 0, 0
+    assert not panel.evaluate("el => el.open")
+    assert page.locator("#strategy").input_value() == "proposal"
+    customers = {r["ID"]: r["Name"] for r in reserve.rows(data, "customers")}
+    accounts = {r["ID"]: r["CustomerId"] for r in reserve.rows(data, "salesOrders")}
+    # check_minimum independently proved the zero-delivery choice by enumeration.
+    slider = page.locator("#packs")
+    slider.press("Home")
+    ids = set(page.locator("#alternate-add code, #alternate-defer code").all_text_contents())
+    alternative = [o for o in orders if (o in base) != (o.uid[:8] in ids)]
+    slider.press("End")
+    panel.locator("summary").click()
+
+    def exported(button, key):
+        # Pace the batch of CSV checks. Chromium drops downloads in tight bursts.
+        time.sleep(0.20)
+        with page.expect_download() as info:
+            page.locator(button).click()
+        assert info.value.suggested_filename == f"review-{key}-dec{day}-{hold[:8] or 'all'}.csv"
+        with info.value.path().open(newline="", encoding="utf-8") as f:
+            return list(csv.reader(f))
+
+    allocations = 0
+    for key, chosen in [("proposal", proposal), ("fewest", alternative)]:
+        page.select_option("#strategy", key)
+        groups = {}
+        for o in base:
+            if o not in chosen:
+                assert o.due.day > day
+                groups.setdefault(accounts[o.uid], []).append(o)
+        n, baskets, cents = reserve.totals(chosen)
+        assert n == len(proposal)
+        assert page.locator("#route-cost").inner_text() == f"{n} orders · {baskets} baskets · ${cents/100:,.2f} covered"
+        lost = sum(map(len, groups.values()))
+        if day == 14 and not hold:
+            assert (len(groups), lost) == ((6, 7) if key == "proposal" else (4, 5))
+            assert len(groups["CUST003"]) == 2
+        cards = page.locator("#accounts article")
+        assert cards.count() == len(groups)
+        contacts = [["customer_id", "customer", "order", "committed_ship_date", "baskets", "order_usd"]]
+        for i, (account, rows) in enumerate(groups.items()):
+            card = cards.nth(i)
+            assert card.locator("h3").inner_text() == customers[account]
+            assert card.locator("code").all_text_contents() == [account] + [o.uid[:8] for o in rows]
+            for o in rows:
+                contacts.append([account, customers[account], o.uid, o.due.isoformat(),
+                                 str(o.baskets), f"{o.cents/100:.2f}"])
+        assert exported("#callbacks", key + "-customers") == contacts
+        moves = exported("#route-picks", key + "-by-ship-date")
+        assert moves[0] == ["order", "part", "lot", "quantity", "expires", "pick_date", "days_left"]
+        assert list(map(tuple, moves[1:])) == list(scheduled_rows(chosen, bins))
+        assert page.evaluate("document.body.scrollWidth <= innerWidth")
+        allocations += len(moves) - 1
+    return 4, allocations
+
+
 def check_timing(page, bins, base, proposal, verify_csv):
     draws = downloads = 0
     dates = {o.uid: max(reserve.SNAPSHOT, o.due) for o in proposal}
@@ -203,6 +265,7 @@ def check(page, data, url, mobile):
     weights = json.loads(reserve.POLICY.read_text())
     plans = draws = downloads = forecasts = alternatives = 0
     scheduled_draws = scheduled_downloads = 0
+    handoff_files = handoff_draws = 0
     for day in days:
         page.select_option("#day", str(day))
         for hold in holds:
@@ -217,6 +280,9 @@ def check(page, data, url, mobile):
             positions, swaps = check_arrival(page, orders, base, proposal, capacity, day)
             forecasts += positions
             alternatives += swaps
+            files, moves = check_handoff(page, data, bins, orders, base, proposal, day, hold)
+            handoff_files += files
+            handoff_draws += moves
             state = page.evaluate("""() => ({
                 gap: state.gap, base: state.basePicks, proposal: state.proposalPicks,
                 labels: orders.map(o=>[o.id,state.label(o)])
@@ -263,11 +329,12 @@ def check(page, data, url, mobile):
     assert not page.locator("#added-list").evaluate("el => el.open")
     assert page.locator("#minimum").is_hidden()
     assert page.locator("#shortage-hint").is_visible()
-    assert alternatives == 21
+    assert alternatives == 21 and handoff_files == 32
     assert not failures, failures
     return dict(scenarios=plans//2, forecasts=forecasts, alternatives=alternatives, plans=plans, allocations=draws,
                 downloads=downloads, scheduledAllocations=scheduled_draws,
-                scheduledDownloads=scheduled_downloads, errors=failures)
+                scheduledDownloads=scheduled_downloads, handoffDownloads=handoff_files,
+                handoffAllocations=handoff_draws, errors=failures)
 
 
 if __name__ == "__main__":

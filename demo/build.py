@@ -85,8 +85,16 @@ def make(data, extract=None):
             raise ValueError("Reference plan mismatch")
     if len(queue) != ref["considered"] or len(lots["PART001"]) != 7 or ref["weights"] != weights:
         raise ValueError("Use the pinned contest snapshot and policy")
+    customers = {}
+    for row in reserve.rows(data, "customers"):
+        if row["ID"] in customers or not row["Name"].strip():
+            raise ValueError("Expected one name per customer ID")
+        customers[row["ID"]] = row["Name"]
+    accounts = {r["ID"]: r["CustomerId"] for r in reserve.rows(data, "salesOrders") if r["Status"] == "Open"}
+    used = {accounts[o.uid] for o in queue}
     # Array position is the exact (committed date, placement date, full ID) tie-break.
-    return dict(orders=[dict(id=o.uid, day=o.due.day, cents=o.cents, baskets=o.baskets,
+    return dict(customers={k: customers[k] for k in sorted(used)},
+                orders=[dict(id=o.uid, customer=accounts[o.uid], day=o.due.day, cents=o.cents, baskets=o.baskets,
                              needs=dict(sorted(o.needs.items()))) for o in queue],
                 lots={p: [[e, uid, int(q)] for e, uid, q in lots[p]] for p in sorted(lots)},
                 parts={r["ID"]: r["Name"] for r in reserve.rows(data, "products") if r["ID"] in lots},

@@ -115,7 +115,7 @@ function pickTiming() {
 function details(o) {
   $("order").textContent = "Order " + short(o.id);
   $("uid").textContent = o.id;
-  $("brief").textContent = "Due Dec " + o.day + " · " + o.baskets + " baskets · " + money(o.cents);
+  $("brief").textContent = data.customers[o.customer] + " · Due Dec " + o.day + " · " + o.baskets + " baskets · " + money(o.cents);
   $("brief").textContent += " · Pick Dec " + (state.scheduled ? dispatchDay(o) : 11);
   for (const key of ["base", "proposal"]) {
     const box = $(key);
@@ -267,6 +267,64 @@ function previewArrival(plan) {
   input.oninput();
 }
 
+// These are two independent, executable plans with zero receipts. Group
+// deferrals by the sales order's customer ID, never by a name or an order.
+function handoff(plan) {
+  const panel = $("handoff"), select = $("strategy");
+  const option = leastDisruption(plan, 0);
+  panel.hidden = !option;
+  panel.open = false;
+  select.onchange = $("callbacks").onclick = $("route-picks").onclick = null;
+  $("accounts").replaceChildren();
+  if (!option) return;
+  function route(queue) {
+    const groups = new Map();
+    for (const o of plan.base) {
+      if (queue.includes(o)) continue;
+      if (!groups.has(o.customer)) groups.set(o.customer, []);
+      groups.get(o.customer).push(o);
+    }
+    const [,baskets,cents] = stats(queue);
+    return {groups, baskets, cents, deferred:sum([...groups.values()], a => a.length),
+      moves:picks(queue, plan.held, true)};
+  }
+  // The solver emits protected orders first. Restore chronological order
+  // before consuming dated lots, including ties within each day.
+  const proposal = route(plan.proposal);
+  const fewest = route(orders.filter(o => option.chosen.includes(o)));
+  const describe = r => r.groups.size + (r.groups.size === 1 ? " customer" : " customers") +
+    " · " + r.deferred + (r.deferred === 1 ? " deferral" : " deferrals");
+  $("handoff-title").textContent = "Who needs a call?  OpenEvolve · " + describe(proposal) +
+    (fewest.groups.size < proposal.groups.size ? " · Compare with " + fewest.groups.size + " customers" : "");
+  select.value = "proposal";
+  select.onchange = () => {
+    const key = select.value;
+    const r = key === "proposal" ? proposal : fewest;
+    $("impact").textContent = describe(r);
+    $("route-cost").textContent = plan.proposal.length + " orders · " + r.baskets +
+      " baskets · " + money(r.cents) + " covered";
+    const cards = [], calls = [["customer_id","customer","order","committed_ship_date","baskets","order_usd"]];
+    for (const [id, bookings] of r.groups) {
+      const card = node("article", "");
+      card.append(node("h3",data.customers[id]), node("code",id));
+      for (const o of bookings) {
+        const line = node("div","");
+        line.append(node("code",short(o.id)),node("span","Dec "+o.day),node("span",money(o.cents)));
+        card.append(line);
+        calls.push([id,data.customers[id],o.id,"2026-12-"+String(o.day).padStart(2,"0"),o.baskets,(o.cents/100).toFixed(2)]);
+      }
+      cards.push(card);
+    }
+    $("accounts").replaceChildren(...cards);
+    $("callbacks").onclick = () => saveCSV(key+"-customers",calls);
+    const button = $("route-picks");
+    button.disabled = !r.moves;
+    button.textContent = r.moves ? "Ship-date picks ↓ CSV" : "Insufficient shelf life";
+    button.onclick = r.moves ? () => download(key,r.moves,true) : null;
+  };
+  select.onchange();
+}
+
 function render() {
   state = plan(+$("day").value, $("lot").value);
   for (const key of ["base", "proposal"]) {
@@ -288,6 +346,7 @@ function render() {
     " orders due through Dec " + state.day + " fit in both plans. " +
     (lost ? "Contact the affected stores before switching." : "No safe improvement with the current policy.");
   $("stock").textContent = state.stock.PART001+" eligible packs";
+  handoff(state);
   previewArrival(state);
   $("gap").textContent = state.gap ? "Find "+state.gap+" more packs" : "No extra packs for a swap";
   $("reason").textContent = state.gap ?
@@ -312,17 +371,21 @@ function render() {
   }
   list();
 }
-function download(key) {
-  const rows = state[key+"Picks"];
-  const heading = "order,part,lot,quantity,expires" + (state.scheduled ? ",pick_date,days_left" : "");
+function download(key, rows = state[key+"Picks"], scheduled = state.scheduled) {
+  const heading = ["order","part","lot","quantity","expires"];
+  if (scheduled) heading.push("pick_date","days_left");
   const lines = rows.map(row => {
     const o = orderById.get(row[0]);
-    return state.scheduled ? [...row, scheduledDate(o), shelfDays(row[4], o)] : row;
+    return scheduled ? [...row, scheduledDate(o), shelfDays(row[4], o)] : row;
   });
-  const raw = [heading, ...lines.map(r => r.join(","))].join("\r\n")+"\r\n";
+  saveCSV(key+(scheduled ? "-by-ship-date" : ""),[heading, ...lines]);
+}
+function saveCSV(key, rows) {
+  const cell = value => /[",\r\n]/.test(value) ? '"'+String(value).replaceAll('"','""')+'"' : String(value);
+  const raw = rows.map(row => row.map(cell).join(",")).join("\r\n")+"\r\n";
   const url = URL.createObjectURL(new Blob([raw], {type:"text/csv;charset=utf-8"}));
   const a = document.createElement("a");
-  a.download = "review-"+key+(state.scheduled ? "-by-ship-date" : "")+"-dec"+state.day+"-"+(short(state.held)||"all")+".csv";
+  a.download = "review-"+key+"-dec"+state.day+"-"+(short(state.held)||"all")+".csv";
   a.href = url;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 3000);

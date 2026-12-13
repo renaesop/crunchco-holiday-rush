@@ -51,7 +51,17 @@ summary{font-weight:650;font-size:14px;margin-top:14px}
 .shipment,.lot{display:grid;gap:3px;padding:12px 0;border-top:1px solid #d6c6ac;font-size:14px}
 .shipment:first-child{margin-top:10px}
 code{font-size:12px;overflow-wrap:anywhere}
-.tablecard,#arrival{margin-top:17px}
+.tablecard,#arrival,#handoff{margin-top:17px}
+#handoff summary{margin:0;color:var(--pine);font-size:16px}
+#handoff .line{margin-top:16px}
+#handoff .hint{color:var(--muted);font-size:14px}
+#handoff strong{font-size:18px;color:var(--pine)}
+#handoff select{width:100%}
+#accounts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(248px,100%),1fr));gap:10px;margin:16px 0}
+#accounts article{border:1px solid var(--line);border-radius:8px;padding:13px}
+#accounts article div{display:flex;justify-content:space-between;gap:6px;align-items:baseline;padding-top:6px;font-size:13px}
+#accounts article code{color:var(--muted)}
+#route-picks{background:var(--pine);color:white}
 #timing{margin:15px 0;padding:13px 15px;background:#f3f5f0;border-radius:8px;align-items:center}
 #timing[data-scheduled=true]{background:#e6f2eb}
 #timing label{flex:0 1 190px}
@@ -189,6 +199,22 @@ CrunchCo<span>Dispatch planner</span></div>
 <p>Both shipments missed their estimated arrival. Confirm receipt and shelf life before assigning these packs.</p></details>
 </section>
 </div>
+<details id="handoff" class="card" hidden>
+<summary id="handoff-title">Who needs a call?</summary>
+<div class="line">
+<label>Plan for stock on hand<select id="strategy">
+<option value="proposal">OpenEvolve</option>
+<option value="fewest">Fewest deferrals</option>
+</select></label>
+<div role="status" aria-atomic="true"><strong id="impact"></strong><p class="hint" id="route-cost"></p></div>
+</div>
+<div id="accounts"></div>
+<div class="downloads">
+<button id="callbacks">Customer list ↓ CSV</button>
+<button id="route-picks">Ship-date picks ↓ CSV</button>
+</div>
+<p class="hint">Review the deferred bookings with each customer before switching. This comparison uses no incoming stock. The forecast and order table below keep their original plans.</p>
+</details>
 <section class="card" id="arrival" aria-labelledby="arrival-title" hidden>
 <div class="forecast">
 <div>
