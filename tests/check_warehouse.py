@@ -35,7 +35,7 @@ def check(page, data, url):
     q("#suppliers-open").click()
     brief = reference.warehouse_brief(data, date(2026, 12, 11))
     suppliers = sorted(brief["suppliers"].values(), key=lambda v: v["percent"])
-    with (ROOT / "bi/rill/backlog.csv").open(newline="", encoding="utf-8") as f:
+    with (ROOT / "demo/shortages.csv").open(newline="", encoding="utf-8") as f:
         pending = list(csv.DictReader(f))
     seen = set()
     for i, v in enumerate(suppliers):

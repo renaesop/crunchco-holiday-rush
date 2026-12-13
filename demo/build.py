@@ -38,7 +38,7 @@ def evidence(data):
         result = suppliers[item["label"]]
         if item["details"] != {"baseValue": result["due"], "rawValue": result["onTimeInFull"]}:
             raise ValueError("Supplier totals differ from native KPI")
-    queue = ROOT / "bi/rill/backlog.csv"
+    queue = ROOT / "demo/shortages.csv"
     if hashlib.sha256(queue.read_bytes()).hexdigest() != snapshot("backlog")["extractSHA256"]:
         raise ValueError("Unexpected receiving export")
     with queue.open(encoding="utf-8", newline="") as f:
