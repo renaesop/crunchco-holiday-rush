@@ -45,26 +45,33 @@ const scheduledDate = o => "2026-12-" + dispatchDay(o);
 const shelfDays = (expiry, o) =>
   (Date.parse(expiry.slice(0, 10)) - Date.parse(scheduledDate(o))) / 86400000;
 
+// Consume a private, expiry-sorted queue. Only inspection reports may display a deficit.
+function draw(queue, order, quantity, scheduled, record) {
+  let left = quantity;
+  while (left && queue.length) {
+    const lot = queue[0];
+    if (scheduled && shelfDays(lot[0], order) <= 21) {
+      queue.shift();
+      continue;
+    }
+    const n = Math.min(left, lot[2]);
+    record(lot[1], n, lot[0]);
+    lot[2] -= n;
+    left -= n;
+    if (!lot[2]) queue.shift();
+  }
+  return left;
+}
+
 function picks(accepted, held, scheduled = false) {
   const bins = byPart(p => lots[p].filter(x => x[1] !== held).map(x => [...x]));
   const moves = [];
   for (const o of accepted) for (const [part, quantity] of Object.entries(o.needs)) {
-    let left = quantity;
-    while (left) {
-      // Orders arrive in chronological order. A lot that fails today
-      // can never pass for a later order, even if it has units left.
-      while (scheduled && bins[part].length && shelfDays(bins[part][0][0], o) <= 21)
-        bins[part].shift();
-      const lot = bins[part][0];
-      if (!lot) {
-        if (scheduled) return null;  // Never export a partially covered plan.
-        throw Error("No eligible stock for " + part);
-      }
-      const n = Math.min(left, lot[2]);
-      moves.push([o.id, part, lot[1], n, lot[0]]);
-      lot[2] -= n;
-      left -= n;
-      if (!lot[2]) bins[part].shift();
+    const left = draw(bins[part], o, quantity, scheduled,
+      (lot, n, expiry) => moves.push([o.id, part, lot, n, expiry]));
+    if (left) {
+      if (scheduled) return null;  // Never export a partially covered plan.
+      throw Error("No eligible stock for " + part);
     }
   }
   return moves;

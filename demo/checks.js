@@ -175,7 +175,72 @@
   $("reading").textContent = weather.humidity+"% RH · Dec "+Number(weather.stamp.slice(8,10));
   $("observed").textContent = "Open-Meteo recorded "+weather.humidity+"% relative humidity outdoors at the warehouse on "+
     weather.stamp.slice(0,10)+" at "+weather.stamp.slice(11,16)+" UTC. This is a saved observation.";
+  // Replay one independent hold against the same ship-date commitments each time.
+  function holdCookie({part, lot, expiry, units, orders}) {
+    const stock = lots[part].filter(x => x[1] !== lot && x[1] !== state.held).map(x => [...x]);
+    const csv = [["priority_through","existing_hold","test_hold","part","order","ship_date",
+      "required","scheduled_lots","remaining_lots","allocated","uncovered"]];
+    let missing = 0, first = null;
+    for (const o of state.proposal) {
+      const n = o.needs[part];
+      if (!n) continue;
+      const before = state.proposalDue.filter(([id,p]) => id === o.id && p === part)
+        .map(([,,uid,q]) => uid+" x "+q);
+      const after = [];
+      const left = draw(stock, o, n, true, (uid,q) => after.push(uid+" x "+q));
+      missing += left;
+      if (left && !first) first = o;
+      csv.push(["2026-12-"+state.day,state.held,lot,part,o.id,scheduledDate(o),n,
+        before.join(" | "),after.join(" | "),n-left,left]);
+    }
+    return {part, lot, expiry, units, orders, csv, missing, first};
+  }
+  function inspectCookies(open) {
+    const list = $("cookie-list");
+    list.replaceChildren();
+    $("cookie-check").hidden = !open;
+    if (!open) return;
+    const summary = $("cookie-summary"), scope = $("cookie-scope");
+    if (!state.proposalDue) {
+      summary.textContent = "No complete ship-date plan available.";
+      scope.textContent = "";
+      return;
+    }
+    const groups = new Map(), touched = new Set();
+    for (const [id,part,lot,n,expiry] of state.proposalDue) {
+      if (!data.checks.cookies.includes(part) || dispatchDay(orderById.get(id)) > state.day) continue;
+      if (!groups.has(lot)) groups.set(lot,{part,lot,expiry,units:0,orders:new Set()});
+      const item = groups.get(lot);
+      item.units += n;
+      item.orders.add(id);
+      touched.add(id);
+    }
+    const cases = [...groups.values()].map(holdCookie).sort((a,b) => b.missing - a.missing ||
+      (a.first && b.first && dispatchDay(a.first)-dispatchDay(b.first)) ||
+      a.expiry.localeCompare(b.expiry) || a.lot.localeCompare(b.lot));
+    summary.textContent = "Through Dec "+state.day+" · "+touched.size+" orders · "+
+      sum(cases, c => c.units)+" packs · "+cases.length+" lots";
+    scope.textContent = "Each row holds one lot from Dec 11 and rechecks all "+state.proposal.length+
+      " OpenEvolve orders through Dec 24 by ship date. Keep at least 22 days of shelf life. "+
+      (state.held ? "Lot "+short(state.held)+" stays on hold. " : "")+"Do not add the gaps together.";
+    for (const c of cases) {
+      const row = node("div","",c.first ? "ticket risk" : "ticket");
+      const details = node("div");
+      details.append(node("b",parts[c.part]+" · "+short(c.lot)),
+        node("div",c.units+" packs for "+c.orders.size+(c.orders.size === 1 ? " order" : " orders")+" through Dec "+state.day,"hint"));
+      details.append(c.first ?
+        node("strong",c.missing+(c.missing === 1 ? " pack" : " packs")+" short · first gap Dec "+dispatchDay(c.first)+" · "+short(c.first.id)) :
+        node("div","Other lots cover every order."));
+      const button = node("button","Order CSV ↓");
+      button.setAttribute("aria-label","Download order impact for lot "+short(c.lot));
+      button.onclick = () => saveCSV("inspect-"+short(c.lot),c.csv);
+      row.append(details,button);
+      list.append(row);
+    }
+  }
+  let currentStep;
   function showStep(i) {
+    currentStep = i;
     const row = replay[i];
     let open = false;
     for (const record of replay.slice(0,i+1)) {
@@ -188,6 +253,7 @@
     result.append(node("b","Step "+(i+1)+" · "+row.humidity+"% · "+label),
       node("span",row.duplicateSuppressed ? "Repeating this observation caused no second action." : ""));
     $("issue-result").replaceChildren(result);
+    inspectCookies(open);
   }
   for (const [i,row] of replay.entries()) {
     const btn = node("button",row.humidity+"%");
@@ -215,6 +281,7 @@
       for (const name of Object.keys(titles)) $(name+"-view").hidden = name !== key;
       if (key === "bins") { windowCheck(); lotCheck(); }
       if (key === "suppliers") receiving();
+      if (key === "weather") showStep(currentStep);
       $("warehouse").showModal();
       $("warehouse").scrollTop = 0;
     };

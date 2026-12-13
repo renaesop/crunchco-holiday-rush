@@ -250,6 +250,7 @@ def check(page, data, url):
         else:
             label = "Issue stays open" if active else "No open issue"
         assert q("#issue-result b").inner_text() == f"Step {i+1} · {humidity}% · {label}"
+        assert q("#cookie-check").is_visible() == active
         assert q("#steps [aria-pressed=true]").inner_text() == f"{humidity}%"
         fits()
     q("#dismiss").click()

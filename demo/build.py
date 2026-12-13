@@ -71,6 +71,8 @@ def evidence(data):
     return dict(suppliers=list(suppliers.values()), followup=followup, carriers=carriers,
                 inventory={k: sorted(v) for k, v in bins.items()},
                 names={row["ID"]: row["Name"] for row in reserve.rows(data, "products")},
+                cookies=sorted(r["ID"] for r in reserve.rows(data, "products")
+                               if r["Category"] == "Cookies" and r["Type"] == "Part"),
                 weather=native["weatherObservation"], replay=snapshot("alerts")["actions"])
 
 

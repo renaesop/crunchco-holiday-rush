@@ -176,6 +176,12 @@ dialog::backdrop{background:#0b211e95}
 #dist span:nth-child(3){background:#843729}
 #steps{display:flex;gap:6px;margin:12px 0;flex-wrap:wrap}
 #steps button[aria-pressed=true]{background:var(--pine);color:#fff}
+#cookie-summary{margin:5px 0 10px;color:var(--pine);font-weight:600}
+#cookie-scope{margin:5px 0 12px}
+#cookie-list .ticket{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+#cookie-list .risk{border-left:3px solid #ce7224;padding-inline:10px;background:#fff4e4}
+#cookie-list strong{display:block;color:#854311}
+#cookie-list button{font-size:13px}
 @media(max-width:760px){
  #overview{grid-template-columns:1fr;margin-bottom:12px}
  #overview button{padding:8px 12px;grid-template-columns:1fr auto auto;gap:9px;font-size:13px}
@@ -208,7 +214,7 @@ CrunchCo<span>Dispatch planner</span></div>
 <section id="overview" aria-label="Warehouse checks">
 <button id="suppliers-open" aria-haspopup="dialog"><b id="otif"></b><span>Supplier performance</span></button>
 <button id="bins-open" aria-haspopup="dialog"><b id="eligible"></b><span>Check shelf life</span></button>
-<button id="weather-open" aria-haspopup="dialog"><b id="reading"></b><span>Alert replay</span></button>
+<button id="weather-open" aria-haspopup="dialog"><b id="reading"></b><span>Alert &amp; lot checks</span></button>
 </section>
 <div class="desk">
 <section class="card lead" aria-live="polite">
@@ -323,6 +329,13 @@ CrunchCo<span>Dispatch planner</span></div>
 <p class="hint">These six readings come from a separate SCO integration test. An issue opens at 85% or above and closes at 75% or below. Select a step to see what happened.</p>
 <div id="steps" role="group" aria-label="Humidity test steps"></div>
 <div id="issue-result" role="status"></div>
+<section id="cookie-check" hidden aria-labelledby="cookie-heading">
+<h3 id="cookie-heading">Which cookie lots should we check first?</h3>
+<p id="cookie-summary" role="status"></p>
+<p class="hint">Check indoor humidity and package seals before holding stock. Outdoor humidity alone cannot tell us if the cookies are damp.</p>
+<p id="cookie-scope" class="hint"></p>
+<div id="cookie-list"></div>
+</section>
 <p class="hint">The test rolled back all changes. This replay never sends an alert.</p>
 </div>
 </dialog>
