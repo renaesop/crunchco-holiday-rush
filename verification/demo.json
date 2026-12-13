@@ -1,7 +1,7 @@
 {
-  "verifiedAt": "2026-12-13T12:56:08+00:00",
-  "demo": "https://rawcdn.githack.com/renaesop/crunchco-holiday-rush/94791b3812207f5ba25382ed3c1ab72b0854713c/demo/index.html",
-  "sha256": "b1ab8ea5734b8b87fe65124de27d99a434905d9e247c9994736929fa3284274c",
+  "verifiedAt": "2026-12-13T19:12:38+00:00",
+  "demo": "https://rawcdn.githack.com/renaesop/crunchco-holiday-rush/9c3c7a1173cdb5c0c38593e0d01e37fcba808e4b/demo/index.html",
+  "sha256": "d237ea0771e8f708b0b501a0b86554d42551bc4b5b309520f96ed684db0f8559",
   "organizerCommit": "90f15b90705043aab2cd79092db925acc3604a62",
   "SCOExportSHA256": "51d90951168a2899eb07c701c23a84b51c305cbcf82b5cb10d5b8a2faa0e41fb",
   "browser": "Chromium, fresh contexts, public URL, no credentials",
@@ -43,22 +43,24 @@
     "Keyboard controls, visibility, reset and on-hand pick lists with the forecast at maximum",
     "Minimum deferrals to reach the proposed order count, protected decisions, order IDs, all component budgets and optimal basket and cent totals by independent enumeration for 21 short deliveries",
     "Each supplier and every line of all 32 short purchase orders against the checked SCO export",
-    "First eligible lot across all 24 products for Dec 10 and Dec 11, all individual exclusion reasons and a manual hold",
+    "First eligible lot across all 24 products for every day from Dec 10 through Dec 24, all individual exclusion reasons and a manual hold",
     "Open, keep and close decisions for all six readings from the isolated SCO integration test. No live issue writes.",
     "Rebuild eligible stock for each pick date. Compare all dated allocations, including holds, against the independent daily inventory reconstruction for both plans.",
     "Check the scheduled CSV dates and shelf days, the 21-day replacement for order 7e794f03, reset, and suppression of a partial plan when a component runs short.",
     "Count distinct customer IDs on deferred bookings. Match each name, order ID, account, committed ship date, basket count and amount in both exports to the organizer files.",
-    "With the delivery estimate at its maximum, reconstruct ship-date picks from current stock alone for both handoff choices. Compare all 32 new CSV files per viewport across eight eligible scenarios."
+    "With the delivery estimate at its maximum, reconstruct ship-date picks from current stock alone for both handoff choices. Compare all 32 new CSV files per viewport across eight eligible scenarios.",
+    "Compare all shelf-life totals against productInventory.csv with and without a held lot. Read back each forward-date export and two held-lot exports. Check the three Monday replacement lookups."
   ],
-  "reproduce": "python3 tests/check_demo.py \"$RUSH_DATASET\" --url https://rawcdn.githack.com/renaesop/crunchco-holiday-rush/94791b3812207f5ba25382ed3c1ab72b0854713c/demo/index.html",
+  "reproduce": "python3 tests/check_demo.py \"$RUSH_DATASET\" --url https://rawcdn.githack.com/renaesop/crunchco-holiday-rush/9c3c7a1173cdb5c0c38593e0d01e37fcba808e4b/demo/index.html",
   "warehouseChecksByViewportWidth": {
     "1366": {
       "suppliers": 6,
       "openOrders": 32,
       "missingLines": 63,
-      "productDatePairs": 48,
-      "lotClassifications": 240,
+      "productDatePairs": 360,
+      "lotClassifications": 1800,
       "holdChecked": true,
+      "cutoffExportRows": 143,
       "issueStates": 6,
       "errors": []
     },
@@ -66,9 +68,10 @@
       "suppliers": 6,
       "openOrders": 32,
       "missingLines": 63,
-      "productDatePairs": 48,
-      "lotClassifications": 240,
+      "productDatePairs": 360,
+      "lotClassifications": 1800,
       "holdChecked": true,
+      "cutoffExportRows": 143,
       "issueStates": 6,
       "errors": []
     },
@@ -76,15 +79,16 @@
       "suppliers": 6,
       "openOrders": 32,
       "missingLines": 63,
-      "productDatePairs": 48,
-      "lotClassifications": 240,
+      "productDatePairs": 360,
+      "lotClassifications": 1800,
       "holdChecked": true,
+      "cutoffExportRows": 143,
       "issueStates": 6,
       "errors": []
     }
   },
   "inventorySHA256": "18791bc28acfb60d9817953a66834a31b1417be0d794702c0a09ca5274315104",
-  "reproduceWarehouse": "python3 tests/check_warehouse.py \"$RUSH_DATASET\" --url https://rawcdn.githack.com/renaesop/crunchco-holiday-rush/94791b3812207f5ba25382ed3c1ab72b0854713c/demo/index.html",
+  "reproduceWarehouse": "python3 tests/check_warehouse.py \"$RUSH_DATASET\" --url https://rawcdn.githack.com/renaesop/crunchco-holiday-rush/9c3c7a1173cdb5c0c38593e0d01e37fcba808e4b/demo/index.html",
   "shipDateReview": {
     "priorityThrough": "2026-12-14",
     "heldLot": null,
@@ -151,5 +155,34 @@
         ]
       ]
     }
+  },
+  "mondayShelfLife": {
+    "asOf": "2026-12-11",
+    "shipDate": "2026-12-14",
+    "heldLot": null,
+    "stockAssumption": "Immutable warehouse snapshot. No receipts or picks.",
+    "availableOnFriday": 53123,
+    "availableOnMonday": 49666,
+    "packsCrossingCutoff": 3457,
+    "affectedLots": [
+      {
+        "part": "PART002",
+        "lotPrefix": "1c9129bd",
+        "packs": 1560,
+        "lastShipDate": "2026-12-11"
+      },
+      {
+        "part": "PART010",
+        "lotPrefix": "6742eed0",
+        "packs": 1804,
+        "lastShipDate": "2026-12-12"
+      },
+      {
+        "part": "PART004",
+        "lotPrefix": "7c6c1fec",
+        "packs": 93,
+        "lastShipDate": "2026-12-13"
+      }
+    ]
   }
 }
