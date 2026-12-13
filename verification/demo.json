@@ -1,7 +1,7 @@
 {
-  "verifiedAt": "2026-12-13T07:26:32+00:00",
-  "demo": "https://rawcdn.githack.com/renaesop/crunchco-holiday-rush/a726a6b88cf58eab4c5acb5b67765842cb925b10/demo/index.html",
-  "sha256": "0c1de0054f86990ecabe38399e95d1c8a6c2cab2edbe83c1af44107237b1907d",
+  "verifiedAt": "2026-12-13T08:37:53+00:00",
+  "demo": "https://rawcdn.githack.com/renaesop/crunchco-holiday-rush/44cf135ffc0b126d456a0f7211fd4b86cfd71216/demo/index.html",
+  "sha256": "13280bf877db7702eff87d4521d4d953cb18ac602d9fc4487f962837abd90269",
   "organizerCommit": "90f15b90705043aab2cd79092db925acc3604a62",
   "SCOExportSHA256": "51d90951168a2899eb07c701c23a84b51c305cbcf82b5cb10d5b8a2faa0e41fb",
   "browser": "Chromium, fresh contexts, public URL, no credentials",
@@ -9,6 +9,7 @@
     "1366": {
       "scenarios": 24,
       "forecasts": 53,
+      "alternatives": 21,
       "plans": 48,
       "allocations": 29027,
       "downloads": 4,
@@ -17,6 +18,7 @@
     "390": {
       "scenarios": 24,
       "forecasts": 53,
+      "alternatives": 21,
       "plans": 48,
       "allocations": 29027,
       "downloads": 4,
@@ -30,7 +32,8 @@
     "CSV downloads with and without a lot on hold",
     "Shipment lookup, filtering, order drill-down and reset",
     "No-deferral delivery estimates at every supported pack quantity, including per-component capacity, original bookings, additional order IDs, basket counts and cents",
-    "Keyboard controls, visibility, reset and on-hand pick lists with the forecast at maximum"
+    "Keyboard controls, visibility, reset and on-hand pick lists with the forecast at maximum",
+    "Minimum deferrals to reach the proposed order count, protected decisions, order IDs, all component budgets and optimal basket and cent totals by independent enumeration for 21 short deliveries"
   ],
-  "reproduce": "python3 tests/check_demo.py \"$RUSH_DATASET\" --url https://rawcdn.githack.com/renaesop/crunchco-holiday-rush/a726a6b88cf58eab4c5acb5b67765842cb925b10/demo/index.html"
+  "reproduce": "python3 tests/check_demo.py \"$RUSH_DATASET\" --url https://rawcdn.githack.com/renaesop/crunchco-holiday-rush/44cf135ffc0b126d456a0f7211fd4b86cfd71216/demo/index.html"
 }
