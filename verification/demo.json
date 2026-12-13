@@ -1,7 +1,7 @@
 {
-  "verifiedAt": "2026-12-13T10:10:39+00:00",
-  "demo": "https://rawcdn.githack.com/renaesop/crunchco-holiday-rush/1985deb8296fb5a3c1321600d893efc9b6cde785/demo/index.html",
-  "sha256": "ff89e6786178ef79b3bdd0a1994558bb4290bcd94fdfc07872d2950c9e2ae45b",
+  "verifiedAt": "2026-12-13T11:06:29+00:00",
+  "demo": "https://rawcdn.githack.com/renaesop/crunchco-holiday-rush/46f470e39dc53bebf66c2f97ff3d7882d67de08a/demo/index.html",
+  "sha256": "43b34db6ec38a0ad6f155a08018f89ad5a87052b6354d0cef99ce26cfee69015",
   "organizerCommit": "90f15b90705043aab2cd79092db925acc3604a62",
   "SCOExportSHA256": "51d90951168a2899eb07c701c23a84b51c305cbcf82b5cb10d5b8a2faa0e41fb",
   "browser": "Chromium, fresh contexts, public URL, no credentials",
@@ -13,6 +13,8 @@
       "plans": 48,
       "allocations": 29027,
       "downloads": 4,
+      "scheduledAllocations": 28997,
+      "scheduledDownloads": 4,
       "errors": []
     },
     "390": {
@@ -22,6 +24,8 @@
       "plans": 48,
       "allocations": 29027,
       "downloads": 4,
+      "scheduledAllocations": 28997,
+      "scheduledDownloads": 4,
       "errors": []
     }
   },
@@ -36,9 +40,11 @@
     "Minimum deferrals to reach the proposed order count, protected decisions, order IDs, all component budgets and optimal basket and cent totals by independent enumeration for 21 short deliveries",
     "Each supplier and every line of all 32 short purchase orders against the checked SCO export",
     "First eligible lot across all 24 products for Dec 10 and Dec 11, all individual exclusion reasons and a manual hold",
-    "Open, keep and close decisions for all six readings from the isolated SCO integration test. No live issue writes."
+    "Open, keep and close decisions for all six readings from the isolated SCO integration test. No live issue writes.",
+    "Rebuild eligible stock for each pick date. Compare all dated allocations, including holds, against the independent daily inventory reconstruction for both plans.",
+    "Check the scheduled CSV dates and shelf days, the 21-day replacement for order 7e794f03, reset, and suppression of a partial plan when a component runs short."
   ],
-  "reproduce": "python3 tests/check_demo.py \"$RUSH_DATASET\" --url https://rawcdn.githack.com/renaesop/crunchco-holiday-rush/1985deb8296fb5a3c1321600d893efc9b6cde785/demo/index.html",
+  "reproduce": "python3 tests/check_demo.py \"$RUSH_DATASET\" --url https://rawcdn.githack.com/renaesop/crunchco-holiday-rush/46f470e39dc53bebf66c2f97ff3d7882d67de08a/demo/index.html",
   "warehouseChecksByViewportWidth": {
     "1366": {
       "suppliers": 6,
@@ -72,5 +78,35 @@
     }
   },
   "inventorySHA256": "18791bc28acfb60d9817953a66834a31b1417be0d794702c0a09ca5274315104",
-  "reproduceWarehouse": "python3 tests/check_warehouse.py \"$RUSH_DATASET\" --url https://rawcdn.githack.com/renaesop/crunchco-holiday-rush/1985deb8296fb5a3c1321600d893efc9b6cde785/demo/index.html"
+  "reproduceWarehouse": "python3 tests/check_warehouse.py \"$RUSH_DATASET\" --url https://rawcdn.githack.com/renaesop/crunchco-holiday-rush/46f470e39dc53bebf66c2f97ff3d7882d67de08a/demo/index.html",
+  "shipDateReview": {
+    "priorityThrough": "2026-12-14",
+    "heldLot": null,
+    "inboundUnits": 0,
+    "firstPickDate": "2026-12-11",
+    "todayListsReusedOnShipDates": {
+      "priority": {
+        "affectedOrders": 60,
+        "ineligibleDraws": 141
+      },
+      "proposal": {
+        "affectedOrders": 67,
+        "ineligibleDraws": 176
+      }
+    },
+    "reassignedOnShipDates": {
+      "priority": {
+        "orders": 82,
+        "draws": 630,
+        "minShelfDays": 22
+      },
+      "proposal": {
+        "orders": 89,
+        "draws": 697,
+        "minShelfDays": 22,
+        "baskets": 182,
+        "orderCents": 905818
+      }
+    }
+  }
 }
