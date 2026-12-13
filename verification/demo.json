@@ -1,0 +1,31 @@
+{
+  "verifiedAt": "2026-12-13T04:54:44+00:00",
+  "demo": "https://rawcdn.githack.com/renaesop/crunchco-holiday-rush/317b0b4b9c0c276e9257cee617cec8d0ef1e1353/demo/index.html",
+  "sha256": "061664ead44b14f7a5f43f3f11864fabc0873d8deb7370fec9ebd2352fdd8951",
+  "organizerCommit": "90f15b90705043aab2cd79092db925acc3604a62",
+  "SCOExportSHA256": "51d90951168a2899eb07c701c23a84b51c305cbcf82b5cb10d5b8a2faa0e41fb",
+  "browser": "Chromium, fresh contexts, public URL, no credentials",
+  "byViewportWidth": {
+    "1366": {
+      "scenarios": 24,
+      "plans": 48,
+      "allocations": 29027,
+      "downloads": 4,
+      "errors": []
+    },
+    "390": {
+      "scenarios": 24,
+      "plans": 48,
+      "allocations": 29027,
+      "downloads": 4,
+      "errors": []
+    }
+  },
+  "checks": [
+    "Order action by full ID",
+    "Earliest eligible lot, quantity and expiry for every allocation in both plans",
+    "Additional candy packs to cover both sets",
+    "CSV downloads with and without a lot on hold",
+    "Shipment lookup, filtering, order drill-down and reset"
+  ]
+}

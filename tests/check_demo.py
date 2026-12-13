@@ -19,7 +19,10 @@ def check(page, data, url, mobile):
     failures = []
     page.on("pageerror", lambda err: failures.append(str(err)))
     page.goto(url, timeout=45000, wait_until="domcontentloaded")
-    page.set_default_timeout(8000)
+    if (url.startswith("https://rawcdn.githack.com/renaesop/crunchco-holiday-rush/") and
+            page.title() == "External Content Notice | rawgit.hack"):
+        page.get_by_text("Open the page", exact=True).click()
+    page.set_default_timeout(18000)
     page.locator("#results strong").first.wait_for()
     if mobile:
         assert page.evaluate("document.body.scrollWidth <= innerWidth")
