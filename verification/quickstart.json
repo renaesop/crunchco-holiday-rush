@@ -1,0 +1,25 @@
+{
+  "verifiedUTC": "2026-12-13T16:28:19+00:00",
+  "environment": "Linux aarch64, Python 3.14.10, Docker 29.9.3, Compose v5.7.2",
+  "image": "containers.intersystems.com/intersystems/supplychainorchestrator-community:2026.1-1.7.3",
+  "datasetRevision": "90f15b90705043aab2cd79092db925acc3604a62",
+  "namespace": "SC",
+  "freshInstallations": [
+    {
+      "command": "python3 scripts/quickstart.py",
+      "importErrors": 0,
+      "output": "6 suppliers, 1006 of 1267 orders on time in full. PART001: lot 179458b8-4e8d-4c9a-9d5d-e45fe68c8012 (10 packs). Outdoor humidity: 75% at 2026-12-04T03:30:00Z."
+    },
+    {
+      "command": "python3 scripts/quickstart.py --dataset /path/to/organizer/dataset --live-weather",
+      "importErrors": 0,
+      "output": "6 suppliers, 1006 of 1267 orders on time in full. PART001: lot 179458b8-4e8d-4c9a-9d5d-e45fe68c8012 (10 packs). Outdoor humidity: 50% at 2026-12-13T16:15:00Z."
+    }
+  ],
+  "checks": [
+    "Every supplier due count and on-time-in-full count matched the independent reference.",
+    "The FEFO result matched the reference cutoff, lot ID, quantity and expiration.",
+    "The single stored weather row matched the staged site, UTC timestamp and humidity.",
+    "A second launch exited with status 1 and preserved the original container ID for both a running project and a stopped project."
+  ]
+}

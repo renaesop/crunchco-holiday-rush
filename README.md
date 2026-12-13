@@ -2,7 +2,7 @@
 
 **TL;DR** Warehouse staff can see which suppliers deliver complete orders on time, find the earliest safe shipping lot, and open a humidity incident before damp weather damages stock. The app runs in the SC namespace of InterSystems Supply Chain Orchestrator Community Edition. It installs an IRIS dashboard, two Business KPIs, an authenticated inventory API, and a weather integration service.
 
-[Try the dispatch planner](https://rawcdn.githack.com/renaesop/crunchco-holiday-rush/94791b3812207f5ba25382ed3c1ab72b0854713c/demo/index.html) · [Watch Sam review the Monday orders (51 seconds, MP4)](https://raw.githubusercontent.com/renaesop/crunchco-holiday-rush/main/verification/monday.mp4) · [Open the supplier call list](#who-should-sam-call-first) · [Reproduce the decisions](#can-we-cover-more-christmas-orders)
+[Start SCO locally](#run-on-a-local-contest-instance) · [Try the dispatch planner](https://rawcdn.githack.com/renaesop/crunchco-holiday-rush/94791b3812207f5ba25382ed3c1ab72b0854713c/demo/index.html) · [Watch Sam review the Monday orders (51 seconds, MP4)](https://raw.githubusercontent.com/renaesop/crunchco-holiday-rush/main/verification/monday.mp4) · [Open the supplier call list](#who-should-sam-call-first) · [Reproduce the decisions](#can-we-cover-more-christmas-orders)
 
 ## Try a stock decision in the browser
 
@@ -52,6 +52,30 @@ python3 tests/check_warehouse.py "$RUSH_DATASET"
 
 You need Docker with Compose for Linux containers, Git, Bash and Python 3. Run the commands from this repository on Linux or macOS. Use a fresh instance to avoid combining inventories. The installation imports the CrunchCo records into a dedicated SCO Community Edition 2026.1-1.7.3 instance.
 
+### Quick start
+
+```sh
+git clone https://github.com/renaesop/crunchco-holiday-rush.git
+cd crunchco-holiday-rush
+python3 scripts/quickstart.py
+```
+
+Leave port 52773 free. The [launcher](scripts/quickstart.py) starts the official image, waits for production startup, downloads the pinned contest dataset and installs the app. It then queries SC for all six supplier totals, the first safe PART001 lot and the weather reading. Expect **1,006 of 1,267 orders** on time in full and **10 packs** in that lot. See the [two clean installation results](verification/quickstart.json).
+
+Open the [local portal](http://localhost:52773/csp/sys/%25CSP.Portal.Home.zen), select **SC**, then **Analytics → User Portal → Holiday Rush → Monday receiving**. Set the container ID for the remaining command-line examples.
+
+```sh
+export IRIS_CONTAINER=$(docker compose -p crunchco-review ps -q sco)
+```
+
+By default the weather service receives a recorded outdoor reading of **75%** from December 4, 2026 at 03:30 UTC. For a current reading, add `--live-weather` to the initial launch command. To use a local checkout of the organizer's data at revision `90f15b9`, add `--dataset /path/to/organizer/dataset`.
+
+The launcher leaves any existing `crunchco-review` containers untouched, including stopped ones. To inspect startup, run `docker compose -p crunchco-review logs sco`. When finished, run `docker compose -p crunchco-review down --volumes` to discard the review instance and its data.
+
+### Manual installation
+
+Use this alternative when you want to run each step separately.
+
 1. Start the official SCO image and bind its web portal to localhost. Wait until the container log shows `Interoperability System Startup Complete`. Press Ctrl-C to leave the log viewer. Docker keeps the container running in the background.
 
    ```sh
@@ -89,7 +113,7 @@ After the install above, use a local Docker account with access to the contest c
 ```sh
 python3.12 -m venv /tmp/rush-bi-env
 /tmp/rush-bi-env/bin/python -m pip install -r bi/requirements.txt
-export IRIS_CONTAINER=$(docker compose ps -q sco)
+: "${IRIS_CONTAINER:?Set IRIS_CONTAINER using the installation instructions first}"
 test -n "$IRIS_CONTAINER" && /tmp/rush-bi-env/bin/streamlit run bi/receiving.py --server.address 127.0.0.1 --browser.gatherUsageStats false
 ```
 
@@ -120,7 +144,7 @@ Sam needs **14 more usable packs of candy canes** to protect all the original re
 After the SCO install, use [Rill Developer](https://docs.rilldata.com/developers/get-started/quickstart) locally. Tested with v0.93.5. Run on a trusted workstation with access to the local Docker instance. The refresh reads the SC namespace and writes an ignored extract. It needs no Rill Cloud project.
 
 ```sh
-export IRIS_CONTAINER=$(docker compose ps -q sco)
+: "${IRIS_CONTAINER:?Set IRIS_CONTAINER using the installation instructions first}"
 python3 bi/refresh.py && rill start bi/rill --reset --preview --pull-env=false
 ```
 
