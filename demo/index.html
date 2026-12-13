@@ -150,6 +150,17 @@ dialog::backdrop{background:#0b211e95}
 #warehouse .chosen{padding:14px;background:#e6f2eb;border-radius:8px;color:var(--pine);margin:14px 0}
 #warehouse .chosen b,#warehouse .chosen code{display:block}
 #warehouse .hint{font-size:14px;color:var(--muted)}
+#stock-window{background:#f3f5f0;border-radius:9px;margin:9px 0 15px;padding:14px}
+#stock-window .line{gap:8px}
+#stock-count{font-size:18px;color:var(--pine)}
+#stock-jump{color:white;background:var(--pine);border-color:var(--pine)}
+#stock-window summary{color:#854311;margin-top:8px}
+#stock-window details[open]>summary{margin-bottom:8px}
+#cutoff-queue{margin:10px 0;display:grid;gap:6px}
+#cutoff-queue button{white-space:normal;display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;padding:9px 11px}
+#cutoff-queue span{display:block;color:var(--muted);font-size:12px;font-weight:500}
+#cutoff-queue strong{flex-shrink:0;color:#854311}
+#lot-reasons .deadline{background:#fff1dc;border-left:3px solid #ce7224;padding-left:10px}
 #dist{display:flex;gap:2px;height:9px;border-radius:3px;overflow:hidden;margin-top:12px}
 #dist span{background:#24735a}
 #dist span:nth-child(2){background:#ce7224}
@@ -164,6 +175,8 @@ dialog::backdrop{background:#0b211e95}
  #warehouse{padding:16px}
  #warehouse .line h2{font-size:22px}
  #warehouse #pickers{display:block}
+ #cutoff-queue button{flex-direction:column;align-items:flex-start;gap:3px}
+ #stock-count{font-size:16px}
 }
 </style>
 </head>
@@ -322,11 +335,22 @@ The Rill project runs in [Rill Developer](https://github.com/rilldata/rill). The
 <h3 id="pending"></h3><div id="call-list"></div>
 </div>
 <div id="bins-view" hidden>
-<p class="hint">Use the same stock snapshot to test two shipping dates. This check leaves the Dec 11 dispatch plan unchanged.</p>
+<p class="hint">Change the ship date to test shelf life. Stock stays fixed at Dec 11. This check leaves the dispatch plan unchanged.</p>
 <div id="pickers" class="line">
 <label style="flex:2">Product<select id="product-id"></select></label>
-<label>Ship date<select id="ship-date"><option value="2026-12-10">Dec 10, 2026</option><option value="2026-12-11" selected>Dec 11, 2026</option></select></label>
+<label>Ship date<select id="ship-date"></select></label>
 </div>
+<section id="stock-window" aria-label="Warehouse shelf life">
+<small>All warehouse items</small>
+<div class="line"><b id="stock-count" role="status"></b><button id="stock-jump"></button></div>
+<p class="hint" id="stock-change"></p>
+<details id="cutoff-details" hidden>
+<summary id="cutoff-label"></summary>
+<p class="hint">Ordered by last ship date. Select a lot to see the next eligible batch of that item.</p>
+<div id="cutoff-queue"></div>
+<button id="cutoff-download">Download affected lots (.csv)</button>
+</details>
+</section>
 <div id="lot-result" role="status"></div><div id="lot-reasons"></div>
 </div>
 <div id="weather-view" hidden>
@@ -728,12 +752,12 @@ function download(key, rows = state[key+"Picks"], scheduled = state.scheduled) {
   });
   saveCSV(key+(scheduled ? "-by-ship-date" : ""),[heading, ...lines]);
 }
-function saveCSV(key, rows) {
+function saveCSV(key, rows, filename) {
   const cell = value => /[",\r\n]/.test(value) ? '"'+String(value).replaceAll('"','""')+'"' : String(value);
   const raw = rows.map(row => row.map(cell).join(",")).join("\r\n")+"\r\n";
   const url = URL.createObjectURL(new Blob([raw], {type:"text/csv;charset=utf-8"}));
   const a = document.createElement("a");
-  a.download = "review-"+key+"-dec"+state.day+"-"+(short(state.held)||"all")+".csv";
+  a.download = filename || "review-"+key+"-dec"+state.day+"-"+(short(state.held)||"all")+".csv";
   a.href = url;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 3000);
@@ -790,7 +814,13 @@ render();
     $("call-list").replaceChildren(...tasks.values());
   }
 
-  const cutoff = date => new Date(Date.parse(date+"T00:00:00Z")+21*86400000).toISOString().slice(0,10);
+  const snapshot = "2026-12-11", monday = "2026-12-14";
+  const shift = (day, days) => new Date(Date.parse(day+"T00:00:00Z")+days*86400000).toISOString().slice(0,10);
+  const cutoff = day => shift(day,21);
+  const dec = day => "Dec "+Number(day.slice(-2));
+  const fmt = n => n.toLocaleString("en-US");
+  for (let n = 10; n <= 24; n++)
+    $("ship-date").add(new Option("Dec "+n+", 2026","2026-12-"+n));
   const reason = ([expires,id,q],day) => {
     if (q <= 0) return "Out of stock";
     if (id === state.held) return "On hold";
@@ -801,10 +831,56 @@ render();
   for (const [p,name] of Object.entries(names)) $("product-id").add(new Option(p+" · "+name,p));
   function available() {
     const groups = Object.values(inventory);
-    const n = groups.filter(group => group.some(row => reason(row,"2026-12-11") === "Eligible")).length;
+    const n = groups.filter(group => group.some(row => reason(row,snapshot) === "Eligible")).length;
     $("eligible").textContent = n+" of "+groups.length+" items pickable";
   }
-  function lotCheck() {
+  // Keep the same held lot on both sides. Only shelf life changes.
+  const batches = Object.entries(inventory).flatMap(([part,group]) =>
+    group.map(row => ({part, row, last:shift(row[0].slice(0,10),-22)})));
+  function windowCheck() {
+    const day = $("ship-date").value;
+    const usable = d => batches.filter(b => reason(b.row,d) === "Eligible");
+    const countPacks = list => sum(list,b => b.row[2]);
+    const base = usable(snapshot), total = countPacks(usable(day));
+    const jump = day === monday ? snapshot : monday;
+    $("stock-jump").textContent = jump === monday ? "Check Monday, Dec 14" : "Back to Dec 11";
+    $("stock-jump").onclick = () => {
+      $("ship-date").value = jump;
+      windowCheck();
+      lotCheck();
+    };
+    $("stock-count").textContent = fmt(total)+" packs clear on "+dec(day);
+    const lost = base.filter(b => reason(b.row,day) !== "Eligible")
+      .sort((a,b) => a.last.localeCompare(b.last) || a.row[1].localeCompare(b.row[1]));
+    const hold = state.held ? " Held lot "+short(state.held)+" excluded throughout." : "";
+    $("stock-change").textContent = (day === snapshot ?
+      fmt(total-countPacks(usable(monday)))+" packs will miss Monday’s cutoff." :
+      fmt(Math.abs(total-countPacks(base)))+(day < snapshot ? " more" : " fewer")+" than on Dec 11.")+hold;
+    const details = $("cutoff-details");
+    details.hidden = !lost.length;
+    details.open = lost.length > 0 && lost.length <= 3;
+    $("cutoff-label").textContent = lost.length+" "+(lost.length === 1 ? "lot misses" : "lots miss")+" the cutoff";
+    $("cutoff-queue").replaceChildren(...lost.map(({part,row,last}) => {
+      const button = node("button","");
+      const text = node("div",part+" · "+names[part]);
+      text.append(node("span","Last ship date "+dec(last)+" · "+short(row[1])));
+      button.append(text,node("strong",fmt(row[2])+" packs"));
+      button.onclick = () => {
+        $("product-id").value = part;
+        details.open = false;
+        lotCheck(row[1]);
+        $("product-id").focus({preventScroll:true});
+        $("pickers").scrollIntoView({block:"start"});
+      };
+      return button;
+    }));
+    $("cutoff-download").onclick = () => {
+      const rows = lost.map(({part,row,last}) => [snapshot,day,part,names[part],row[1],row[2],row[0].slice(0,10),last]);
+      saveCSV("cutoff", [["snapshot","ship_date","item","product","lot","packs","expiry","last_ship_date"],...rows],
+              "shelf-life-"+day+"-"+(short(state.held)||"all")+".csv");
+    };
+  }
+  function lotCheck(highlight) {
     const day = $("ship-date").value, through = cutoff(day);
     const bins = inventory[$("product-id").value];
     const pick = bins.find(row => reason(row,day) === "Eligible");
@@ -817,6 +893,7 @@ render();
     $("lot-reasons").replaceChildren(...bins.map(row => {
       const [expiry,id,q] = row;
       const line = node("div","","ticket");
+      if (id === highlight) line.classList.add("deadline");
       line.append(node("b",row === pick ? "First eligible" : reason(row,day)),
         node("div",expiry.slice(0,10)+" · "+q+" units"),node("code",id));
       return line;
@@ -853,7 +930,8 @@ render();
     available();
     showStep(1);
   }
-  $("product-id").onchange = $("ship-date").onchange = lotCheck;
+  $("product-id").onchange = () => lotCheck();
+  $("ship-date").onchange = () => { windowCheck(); lotCheck(); };
   $("vendor").onchange = receiving;
   $("lot").addEventListener("change",available);
   $("reset").addEventListener("click",resetChecks);
@@ -863,7 +941,7 @@ render();
     $(key+"-open").onclick = () => {
       $("check-title").textContent = title;
       for (const name of Object.keys(titles)) $(name+"-view").hidden = name !== key;
-      if (key === "bins") lotCheck();
+      if (key === "bins") { windowCheck(); lotCheck(); }
       if (key === "suppliers") receiving();
       $("warehouse").showModal();
       $("warehouse").scrollTop = 0;

@@ -150,6 +150,17 @@ dialog::backdrop{background:#0b211e95}
 #warehouse .chosen{padding:14px;background:#e6f2eb;border-radius:8px;color:var(--pine);margin:14px 0}
 #warehouse .chosen b,#warehouse .chosen code{display:block}
 #warehouse .hint{font-size:14px;color:var(--muted)}
+#stock-window{background:#f3f5f0;border-radius:9px;margin:9px 0 15px;padding:14px}
+#stock-window .line{gap:8px}
+#stock-count{font-size:18px;color:var(--pine)}
+#stock-jump{color:white;background:var(--pine);border-color:var(--pine)}
+#stock-window summary{color:#854311;margin-top:8px}
+#stock-window details[open]>summary{margin-bottom:8px}
+#cutoff-queue{margin:10px 0;display:grid;gap:6px}
+#cutoff-queue button{white-space:normal;display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;padding:9px 11px}
+#cutoff-queue span{display:block;color:var(--muted);font-size:12px;font-weight:500}
+#cutoff-queue strong{flex-shrink:0;color:#854311}
+#lot-reasons .deadline{background:#fff1dc;border-left:3px solid #ce7224;padding-left:10px}
 #dist{display:flex;gap:2px;height:9px;border-radius:3px;overflow:hidden;margin-top:12px}
 #dist span{background:#24735a}
 #dist span:nth-child(2){background:#ce7224}
@@ -164,6 +175,8 @@ dialog::backdrop{background:#0b211e95}
  #warehouse{padding:16px}
  #warehouse .line h2{font-size:22px}
  #warehouse #pickers{display:block}
+ #cutoff-queue button{flex-direction:column;align-items:flex-start;gap:3px}
+ #stock-count{font-size:16px}
 }
 </style>
 </head>
@@ -270,11 +283,22 @@ CrunchCo<span>Dispatch planner</span></div>
 <h3 id="pending"></h3><div id="call-list"></div>
 </div>
 <div id="bins-view" hidden>
-<p class="hint">Use the same stock snapshot to test two shipping dates. This check leaves the Dec 11 dispatch plan unchanged.</p>
+<p class="hint">Change the ship date to test shelf life. Stock stays fixed at Dec 11. This check leaves the dispatch plan unchanged.</p>
 <div id="pickers" class="line">
 <label style="flex:2">Product<select id="product-id"></select></label>
-<label>Ship date<select id="ship-date"><option value="2026-12-10">Dec 10, 2026</option><option value="2026-12-11" selected>Dec 11, 2026</option></select></label>
+<label>Ship date<select id="ship-date"></select></label>
 </div>
+<section id="stock-window" aria-label="Warehouse shelf life">
+<small>All warehouse items</small>
+<div class="line"><b id="stock-count" role="status"></b><button id="stock-jump"></button></div>
+<p class="hint" id="stock-change"></p>
+<details id="cutoff-details" hidden>
+<summary id="cutoff-label"></summary>
+<p class="hint">Ordered by last ship date. Select a lot to see the next eligible batch of that item.</p>
+<div id="cutoff-queue"></div>
+<button id="cutoff-download">Download affected lots (.csv)</button>
+</details>
+</section>
 <div id="lot-result" role="status"></div><div id="lot-reasons"></div>
 </div>
 <div id="weather-view" hidden>

@@ -380,12 +380,12 @@ function download(key, rows = state[key+"Picks"], scheduled = state.scheduled) {
   });
   saveCSV(key+(scheduled ? "-by-ship-date" : ""),[heading, ...lines]);
 }
-function saveCSV(key, rows) {
+function saveCSV(key, rows, filename) {
   const cell = value => /[",\r\n]/.test(value) ? '"'+String(value).replaceAll('"','""')+'"' : String(value);
   const raw = rows.map(row => row.map(cell).join(",")).join("\r\n")+"\r\n";
   const url = URL.createObjectURL(new Blob([raw], {type:"text/csv;charset=utf-8"}));
   const a = document.createElement("a");
-  a.download = "review-"+key+"-dec"+state.day+"-"+(short(state.held)||"all")+".csv";
+  a.download = filename || "review-"+key+"-dec"+state.day+"-"+(short(state.held)||"all")+".csv";
   a.href = url;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 3000);

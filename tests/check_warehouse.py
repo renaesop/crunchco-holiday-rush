@@ -15,6 +15,76 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import reference
 
 
+def check_cutoffs(page, inventory, products, held=""):
+    """Rebuild each exported list independently using calendar dates from the contest file."""
+    q = page.locator
+    start = date(2026, 12, 11)
+    monday = date(2026, 12, 14)
+    warehouse = [r for r in inventory if r["LocationId"] == "LOC-WARE-001" and r["id"] != held]
+    names = {p["ID"]: p["Name"] for p in products}
+    base = reference.shelf_life(warehouse, start)["bands"]["Ship 22+ days"][1]
+    assert q("#ship-date option").count() == 15
+    exported = 0
+    for n in range(10, 25):
+        when = date(2026, 12, n)
+        q("#ship-date").select_option(when.isoformat())
+        total = reference.shelf_life(warehouse, when)["bands"]["Ship 22+ days"][1]
+        assert q("#stock-count").inner_text() == f"{total:,} packs clear on Dec {n}"
+        rows = []
+        for row in warehouse:
+            expiry = date.fromisoformat(row["ExpirationDate"][:10])
+            last = expiry - timedelta(days=22)
+            if start <= last < when and Decimal(row["Quantity"]) > 0:
+                rows.append([start.isoformat(), when.isoformat(), row["ProductId"], names[row["ProductId"]],
+                             row["id"], str(int(Decimal(row["Quantity"]))), expiry.isoformat(), last.isoformat()])
+        rows.sort(key=lambda r: (r[-1], r[4]))
+        assert sum(int(r[5]) for r in rows) == max(base-total, 0)
+        assert q("#cutoff-details").is_visible() == bool(rows)
+        assert q("#cutoff-queue button").count() == len(rows)
+        if held:
+            assert held[:8] in q("#stock-change").inner_text()
+        if not rows:
+            continue
+        if not q("#cutoff-details").evaluate("el => el.open"):
+            q("#cutoff-label").click()
+        assert q("#warehouse").evaluate("el => el.scrollWidth <= el.clientWidth")
+        if held and when not in (monday, date(2026, 12, 24)):
+            continue
+        # Chromium can drop the eleventh rapid download. Pace the two test batches.
+        if n == 20:
+            page.wait_for_timeout(1100)
+        with page.expect_download() as req:
+            q("#cutoff-download").click()
+        download = req.value
+        assert download.suggested_filename == f"shelf-life-{when.isoformat()}-{held[:8] or 'all'}.csv"
+        with download.path().open(encoding="utf-8", newline="") as f:
+            header, *actual = csv.reader(f)
+        assert header == "snapshot ship_date item product lot packs expiry last_ship_date".split()
+        assert rows == actual
+        exported += len(rows)
+
+    q("#ship-date").select_option(start.isoformat())
+    assert "3,457 packs" in q("#stock-change").inner_text()
+    q("#stock-jump").click()
+    assert q("#ship-date").input_value() == monday.isoformat()
+    assert q("#cutoff-details").evaluate("el => el.open")
+    for i, (part, lot, units) in enumerate([("PART002", "1c9129bd", "1,560"),
+                                             ("PART010", "6742eed0", "1,804"),
+                                             ("PART004", "7c6c1fec", "93")]):
+        if i:
+            q("#cutoff-label").click()
+        btn = q("#cutoff-queue button").nth(i)
+        assert part in btn.inner_text() and lot in btn.inner_text() and units+" packs" in btn.inner_text()
+        btn.click()
+        assert q("#product-id").input_value() == part
+        assert lot in q("#lot-reasons .deadline").inner_text()
+        assert "Shelf life too short" in q("#lot-reasons .deadline").inner_text()
+        assert "First eligible" in q("#lot-result").inner_text() and lot not in q("#lot-result").inner_text()
+    q("#stock-jump").click()
+    assert q("#ship-date").input_value() == start.isoformat()
+    return exported
+
+
 def check(page, data, url):
     errors = []
     page.on("pageerror", lambda err: errors.append(str(err)))
@@ -63,9 +133,10 @@ def check(page, data, url):
     inventory = reference.load(data, "productInventory")
     products = reference.load(data, "products")
     assert q("#product-id option").count() == len(products) == 24
+    exported = check_cutoffs(page, inventory, products)
     count = 0
     classifications = 0
-    for day in (date(2026, 12, 10), date(2026, 12, 11)):
+    for day in (date(2026, 12, n) for n in range(10, 25)):
         q("#ship-date").select_option(day.isoformat())
         result = reference.warehouse_brief(data, day)
         for product in products:
@@ -97,6 +168,7 @@ def check(page, data, url):
     q("#lot").select_option(index=1)
     held = q("#lot").input_value()
     q("#bins-open").click()
+    exported += check_cutoffs(page, inventory, products, held)
     q("#product-id").select_option("PART001")
     held_line = q("#lot-reasons .ticket").filter(has_text=held).inner_text()
     assert held_line.startswith("On hold") and held not in q("#lot-result").inner_text()
@@ -124,7 +196,7 @@ def check(page, data, url):
     assert not errors, errors
     return dict(suppliers=len(suppliers), openOrders=len(seen), missingLines=len(pending),
                 productDatePairs=count, lotClassifications=classifications, holdChecked=True,
-                issueStates=len(replay), errors=errors)
+                cutoffExportRows=exported, issueStates=len(replay), errors=errors)
 
 
 if __name__ == "__main__":
