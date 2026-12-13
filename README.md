@@ -4,14 +4,13 @@
 
 ## Run on a local contest instance
 
-You need Docker for Linux containers, Git, Bash and Python 3. Run the commands from this repository on Linux or macOS. The installation imports the CrunchCo records into a dedicated SCO Community Edition 2026.1-1.7.3 instance.
+You need Docker with Compose for Linux containers, Git, Bash and Python 3. Run the commands from this repository on Linux or macOS. The installation imports the CrunchCo records into a dedicated SCO Community Edition 2026.1-1.7.3 instance.
 
 1. Start the official SCO image and bind its web portal to localhost. Wait until the container log shows `Interoperability System Startup Complete`. Press Ctrl-C to leave the log viewer. Docker keeps the container running in the background.
 
    ```sh
-   export IRIS_CONTAINER=crunchco-holiday-rush
-   docker run --detach --name "$IRIS_CONTAINER" --publish 127.0.0.1:52773:52773 \
-     containers.intersystems.com/intersystems/supplychainorchestrator-community:2026.1-1.7.3
+   docker compose up -d
+   export IRIS_CONTAINER=$(docker compose ps -q sco)
    docker logs --follow "$IRIS_CONTAINER"
    ```
 
@@ -51,6 +50,33 @@ halt
 IRIS
 ```
 
+## Which pickups can leave today?
+
+A warehouse can have a safe lot for every ingredient and still run out before filling a truck. The [pickup sheet](scripts/pickups.csv) adds seven original, simulated customer requests to the December 11 snapshot. To print a pick list, run this after installation.
+
+```sh
+docker exec -i "$IRIS_CONTAINER" iris session IRIS -U SC <<'IRIS'
+do ##class(%SYS.Python).Import("runpy")."run_path"("/tmp/holiday-rush/scripts/dispatch.py")
+halt
+IRIS
+```
+
+[The planner](scripts/dispatch.py) uses the contest bill of materials (`BOM.csv`) and live SCO inventory. It checks each pickup in time order, skips lots expiring through January 1, 2027, and prints the lot ID and units to take, earliest expiry first. It only allocates complete orders in memory. The plan makes no changes to stock.
+
+At 08:30, H-101 uses 40 of the 70 safe candy cane packs. At 09:00, H-102 needs 32. Hold the whole order and call that customer. The 30 packs left can still cover H-103 and H-104. To release all seven orders without displacing those pickups, replenish **32** packs in total. The shortfall printed beside an order is measured at its own pickup time.
+
+| Pickup | Order | Baskets | Decision |
+| --- | --- | ---: | --- |
+| 08:30 | H-101 | 20 | Pack |
+| 09:00 | H-102 | 16 | Hold, short 2 units of PART001 at 09:00 |
+| 10:15 | H-103 | 18 | Pack |
+| 11:45 | H-104 | 6 | Pack |
+| 13:00 | H-105 | 70 | Pack |
+| 15:30 | H-106 | 30 | Pack |
+| 16:00 | H-107 | 5 | Pack |
+
+The reference run packs **149 baskets** and holds **16**. To try a smaller order, change H-102 in a local copy of the CSV to 15 baskets and copy it into the running container with `docker cp scripts/pickups.csv "$IRIS_CONTAINER:/tmp/holiday-rush/scripts/pickups.csv"`. Run the planner again. H-102 now clears, but consumes the remaining 30 packs. H-103 and H-104 must wait, so the new plan packs only 140 baskets.
+
 ## Verification
 
 The [native HTTP report](verification/native-http.json) records a test of all 24 catalog products, the six supplier KPI numerators and denominators, the invalid-date response, and the weather KPI. The [alert replay](verification/alerts.json) exercised two high-humidity episodes, recovery, and duplicate delivery under a rolled-back transaction. The [independent reference](verification/reference-20261211.json) calculates expected values directly from the organizer's CSVs. To recompute it, run `python3 scripts/reference.py /tmp/holiday-sco-case/dataset`.
@@ -61,10 +87,20 @@ The installer was also run end to end in a fresh official container on ARM64. Al
 
 ## Technology Bonus Table
 
-| Technology | Implementation | How to verify |
+| Bonus Title | Proof | Added |
 | --- | --- | --- |
-| Embedded Python | [Order fact loader](scripts/refresh_iris.py) uses `iris.sql` inside the SC namespace to compare each order line against actual receipts. | The installer prints the number of due orders. The supplied snapshot produces 1,267. |
-| Business Intelligence Visualization | [Warehouse dashboard and pivots](src/Rush/WarehouseDashboard.cls) display supplier performance, receipt outcomes and warehouse humidity from two native cubes. | Open **Holiday Rush → Monday receiving** in Analytics. Compare the supplier rows with the [reference calculation](verification/reference-20261211.json). |
+| Build Your Own Dataset | [Original pickup orders](scripts/pickups.csv) feed the [dispatch planner](scripts/dispatch.py). [Reproduce the seven decisions](#which-pickups-can-leave-today). | + |
+| Business Intelligence Visualization | | |
+| Embedded Python | [Order loader](scripts/refresh_iris.py) computes 1,267 due orders using native SCO data. [Dispatch](scripts/dispatch.py) queries live lots in SC. | + |
+| Docker Container Usage | [Compose configuration](compose.yaml), [installation commands](#run-on-a-local-contest-instance) and [warehouse task](#which-pickups-can-leave-today). | + |
+| IPM Package Deployment | | |
+| Online Demo | | |
+| Implement an InterSystems Community Idea | | |
+| Find a Bug in Supply Chain Orchestrator | | |
+| Complete the Survey | | |
+| First Article on Developer Community | | |
+| Second Article on Developer Community | | |
+| Video | | |
 
 ## Data and tools
 
