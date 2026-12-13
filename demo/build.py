@@ -4,12 +4,14 @@ import csv
 import hashlib
 import json
 import sys
+from decimal import Decimal
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 import reserve
+import reference
 
 
 def calls_from_sco(path):
@@ -20,6 +22,45 @@ def calls_from_sco(path):
         calls = [{k: r[k] for k in ("supplier", "po", "shipments", "carrier", "missing", "due", "eta")}
                  for r in csv.DictReader(f) if r["product"].startswith("PART001 ")]
     return sorted(calls, key=lambda r: (r["due"], r["po"]))
+
+
+def evidence(data):
+    """Keep the browser's read-only drill-downs tied to the checked SCO outputs."""
+    def snapshot(name):
+        return json.loads((ROOT / "verification" / (name + ".json")).read_text())
+
+    native = snapshot("native-http")
+    brief = reference.warehouse_brief(data, reserve.SNAPSHOT)
+    if brief != snapshot("reference-20261211"):
+        raise ValueError("Reference snapshot changed")
+    suppliers = brief["suppliers"]
+    for item in native["supplierKpi"]["values"]:
+        result = suppliers[item["label"]]
+        if item["details"] != {"baseValue": result["due"], "rawValue": result["onTimeInFull"]}:
+            raise ValueError("Supplier totals differ from native KPI")
+    queue = ROOT / "bi/rill/backlog.csv"
+    if hashlib.sha256(queue.read_bytes()).hexdigest() != snapshot("backlog")["extractSHA256"]:
+        raise ValueError("Unexpected receiving export")
+    with queue.open(encoding="utf-8", newline="") as f:
+        followup = [{k: row[k] for k in ("supplier", "po", "product", "missing", "due")}
+                    for row in csv.DictReader(f)]
+    for row in suppliers.values():
+        if len({x["po"] for x in followup if x["supplier"] == row["name"]}) != row["openShort"]:
+            raise ValueError("Missing order count disagrees with SCO")
+    inventory = data / "productInventory.csv"
+    if hashlib.sha256(inventory.read_bytes()).hexdigest() != snapshot("ipm")["inventorySHA256"]:
+        raise ValueError("Unexpected inventory")
+    bins = {row["ID"]: [] for row in reserve.rows(data, "products")}
+    for row in reserve.rows(data, "productInventory"):
+        if row["LocationId"] == "LOC-WARE-001":
+            units = Decimal(row["Quantity"])
+            if units != int(units):
+                raise ValueError("Lot quantity is not a whole number")
+            bins[row["ProductId"]].append([row["ExpirationDate"], row["id"], int(units)])
+    return dict(suppliers=list(suppliers.values()), followup=followup,
+                inventory={k: sorted(v) for k, v in bins.items()},
+                names={row["ID"]: row["Name"] for row in reserve.rows(data, "products")},
+                weather=native["weatherObservation"], replay=snapshot("alerts")["actions"])
 
 
 def make(data, extract=None):
@@ -49,7 +90,7 @@ def make(data, extract=None):
                              needs=dict(sorted(o.needs.items()))) for o in queue],
                 lots={p: [[e, uid, int(q)] for e, uid, q in lots[p]] for p in sorted(lots)},
                 parts={r["ID"]: r["Name"] for r in reserve.rows(data, "products") if r["ID"] in lots},
-                weights=weights, calls=calls)
+                weights=weights, calls=calls, checks=evidence(data))
 
 
 if __name__ == "__main__":
@@ -60,6 +101,7 @@ if __name__ == "__main__":
     payload = json.dumps(make(args.dataset, args.extract), separators=(",", ":")).replace("<", r"\u003c")
     layout = (HERE / "layout.html").read_text(encoding="utf-8")
     code = (HERE / "planner.js").read_text(encoding="utf-8")
+    code += (HERE / "checks.js").read_text(encoding="utf-8")
     notices = "\n".join((ROOT / x).read_text(encoding="utf-8") for x in ["LICENSE", "THIRD-PARTY-NOTICES.md"])
     import html
     page = layout.replace("/*CODE*/", code).replace("/*DATA*/", payload).replace("<!--NOTICES-->", html.escape(notices))

@@ -115,6 +115,38 @@ dialog::backdrop{background:#0b211e95}
  .tablecard,#arrival{margin-top:12px}.hint{font-size:12px}.line{gap:7px}#search{flex:1}
  .downloads button{font-size:12px}.next h2{font-size:22px}.next .line{font-size:13px}
 }
+
+#overview{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;margin-bottom:17px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--line)}
+#overview button{border-radius:0;border:none;text-align:left;display:grid;grid-template-columns:1fr auto;align-items:center;gap:3px;padding:11px 17px;font-size:14px;color:var(--pine)}
+#overview button:after{content:"›";grid-area:1/2/3/3;font-size:24px;font-weight:400}
+#overview button:focus-visible{outline-offset:-4px}
+#overview span{font-size:12px;font-weight:500;color:var(--muted)}
+#warehouse{width:min(680px,94vw)}
+#warehouse h2{font:500 28px Georgia,serif;color:var(--pine)}
+#warehouse label{margin:14px 0 8px;flex:1;min-width:0}
+#warehouse select{width:100%;text-overflow:ellipsis}
+#warehouse h3{margin-top:15px}
+#warehouse .ticket{border-top:1px solid var(--line);padding:10px 0;font-size:14px}
+#warehouse .ticket:first-child{border-top:none}
+#warehouse .ticket code{display:block;color:var(--muted)}
+#warehouse .chosen{padding:14px;background:#e6f2eb;border-radius:8px;color:var(--pine);margin:14px 0}
+#warehouse .chosen b,#warehouse .chosen code{display:block}
+#warehouse .hint{font-size:14px;color:var(--muted)}
+#dist{display:flex;gap:2px;height:9px;border-radius:3px;overflow:hidden;margin-top:12px}
+#dist span{background:#24735a}
+#dist span:nth-child(2){background:#ce7224}
+#dist span:nth-child(3){background:#843729}
+#steps{display:flex;gap:6px;margin:12px 0;flex-wrap:wrap}
+#steps button[aria-pressed=true]{background:var(--pine);color:#fff}
+@media(max-width:760px){
+ #overview{grid-template-columns:1fr;margin-bottom:12px}
+ #overview button{padding:8px 12px;grid-template-columns:1fr auto auto;gap:9px;font-size:13px}
+ #overview button:after{grid-area:1/3;font-size:18px}
+ #overview span{font-size:11px}
+ #warehouse{padding:16px}
+ #warehouse .line h2{font-size:22px}
+ #warehouse #pickers{display:block}
+}
 </style>
 </head>
 <body>
@@ -132,6 +164,11 @@ CrunchCo<span>Dispatch planner</span></div>
 <label>Hold a candy cane lot<select id="lot"><option value="">No hold</option></select></label>
 <button id="reset">Reset</button>
 </div>
+</section>
+<section id="overview" aria-label="Warehouse checks">
+<button id="suppliers-open" aria-haspopup="dialog"><b id="otif"></b><span>Supplier performance</span></button>
+<button id="bins-open" aria-haspopup="dialog"><b id="eligible"></b><span>Check shelf life</span></button>
+<button id="weather-open" aria-haspopup="dialog"><b id="reading"></b><span>Alert replay</span></button>
 </section>
 <div class="desk">
 <section class="card lead" aria-live="polite">
@@ -179,9 +216,34 @@ CrunchCo<span>Dispatch planner</span></div>
 <div class="line end"><div><b>Review pick lists</b><p class="hint">Choose one plan. Combining the files would count stock twice.</p></div>
 <div class="downloads"><button id="before">Date priority ↓ CSV</button><button id="after">OpenEvolve ↓ CSV</button></div></div>
 </section>
-<footer>Read-only simulation using the InterSystems holiday case. All changes stay in this browser. Lots expiring through Jan 1, 2027 are excluded. Held lots are removed before either plan runs. The two shipment records came from SCO. No live connection is required.
+<footer>Read-only simulation using the InterSystems holiday case. All changes stay in this browser. Lots expiring through Jan 1, 2027 are excluded. Held lots are removed before either plan runs. The supplier records and shortage lines came from SCO. The humidity trace replays a separate integration test. No live connection is required.
 <details><summary>Data and licenses</summary><pre><!--NOTICES--></pre></details>
 </footer>
+<dialog id="warehouse" aria-labelledby="check-title">
+<div class="line"><h2 id="check-title"></h2><button id="dismiss" autofocus>Close</button></div>
+<div id="suppliers-view" hidden>
+<p class="hint">Purchase orders due through Dec 11. Each order counts once, even when several lines are short.</p>
+<label>Supplier, lowest on-time rate first<select id="vendor"></select></label>
+<div id="performance" role="status"></div>
+<h3 id="pending"></h3><div id="call-list"></div>
+</div>
+<div id="bins-view" hidden>
+<p class="hint">Use the same stock snapshot to test two shipping dates. This check leaves the Dec 11 dispatch plan unchanged.</p>
+<div id="pickers" class="line">
+<label style="flex:2">Product<select id="product-id"></select></label>
+<label>Ship date<select id="ship-date"><option value="2026-12-10">Dec 10, 2026</option><option value="2026-12-11" selected>Dec 11, 2026</option></select></label>
+</div>
+<div id="lot-result" role="status"></div><div id="lot-reasons"></div>
+</div>
+<div id="weather-view" hidden>
+<p class="hint" id="observed"></p>
+<h3>Replay a warehouse issue</h3>
+<p class="hint">These six readings come from a separate SCO integration test. An issue opens at 85% or above and closes at 75% or below. Select a step to see what happened.</p>
+<div id="steps" role="group" aria-label="Humidity test steps"></div>
+<div id="issue-result" role="status"></div>
+<p class="hint">The test rolled back all changes. This replay never sends an alert.</p>
+</div>
+</dialog>
 <dialog id="inspect" aria-labelledby="order">
 <div class="line"><h2 id="order"></h2><button id="close" autofocus>Close</button></div>
 <code id="uid"></code><p id="brief"></p>
