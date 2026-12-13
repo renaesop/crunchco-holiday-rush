@@ -15,6 +15,66 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import reference
 
 
+def check_calls(page, data, pending):
+    """Reconcile downloads to original carrier records, independently of the demo export."""
+    as_of = date(2026, 12, 11)
+    carriers = {c["ID"]: c["Name"] for c in reference.load(data, "carriers")}
+    shipments = {s["ID"]: s for s in reference.load(data, "supplyShipments") if s["Status"] == "Shipped"}
+    legs = {}
+    for line in reference.load(data, "supplyShipmentLines"):
+        if line["ShipmentId"] in shipments:
+            assert line["OrderLineId"] not in legs
+            legs[line["OrderLineId"]] = line["ShipmentId"]
+    groups = {}
+    for row in pending:
+        groups.setdefault(row["po"], []).append(row)
+
+    assert page.locator("#route-count").inner_text() == "28 orders need a call · 4 contacts"
+    buttons = page.locator("#call-routes button")
+    assert buttons.count() == 5
+    totals, seen = {}, set()
+    for button in buttons.all():
+        with page.expect_download() as req:
+            button.click()
+        download = req.value
+        with download.path().open(encoding="utf-8", newline="") as f:
+            sheet = list(csv.DictReader(f))
+        assert sheet
+        owner = sheet[0]["contact"]
+        assert owner in button.inner_text() and owner not in totals
+        assert sheet == sorted(sheet, key=lambda r: (r["eta"], r["due"], r["po"]))
+        totals[owner] = [len(sheet), sum(int(r["packs_short"]) for r in sheet)]
+        for row in sheet:
+            po = row["po"]
+            assert po not in seen
+            seen.add(po)
+            parts = groups[po]
+            assert row["as_of"] == as_of.isoformat()
+            assert row["supplier"] == parts[0]["supplier"] and row["due"] == parts[0]["due"]
+            assert int(row["packs_short"]) == sum(int(p["missing"]) for p in parts)
+            assert row["items"].split(" / ") == [f"{p['product']} × {p['missing']}" for p in parts]
+            assert {legs.get(p["line_id"], "") for p in parts} == {row["shipment"]}
+            if row["shipment"]:
+                route = shipments[row["shipment"]]
+                assert row["carrier"] == carriers[route["CarrierID"]]
+                eta = date.fromisoformat(route["ETA"][:10])
+                assert row["eta"] == eta.isoformat()
+                if eta >= as_of:
+                    key, who, task = "monitor", "Receiving desk", "Check for receipt on the ETA date"
+                else:
+                    key, who = route["CarrierID"], row["carrier"]
+                    task = "Request proof of delivery or a revised ETA"
+            else:
+                assert row["carrier"] == row["eta"] == ""
+                key, who, task = "supplier", row["supplier"], "Request a dispatch reference"
+            assert row["contact"] == owner == who and row["action"] == task
+            assert download.suggested_filename == f"receiving-{key}-{as_of}.csv"
+    assert seen == groups.keys()
+    assert totals == {"FedEx": [12, 6700], "DHL": [8, 4880], "UPS": [7, 3390],
+                      "Harvest Hollow Nut Co.": [1, 680], "Receiving desk": [4, 1570]}
+    return totals
+
+
 def check_cutoffs(page, inventory, products, held=""):
     """Rebuild each exported list independently using calendar dates from the contest file."""
     q = page.locator
@@ -127,6 +187,9 @@ def check(page, data, url):
                 f"{r['product']} · {r['missing']} missing" for r in expected)
         fits()
     assert seen == {r["po"] for r in pending}
+    call_sheets = check_calls(page, data, pending)
+    # Start the next set of downloads outside Chromium's rapid-download window.
+    page.wait_for_timeout(1100)
     page.keyboard.press("Escape")
     assert q("#suppliers-open").evaluate("el => document.activeElement === el")
     q("#bins-open").click()
@@ -196,7 +259,8 @@ def check(page, data, url):
     assert not errors, errors
     return dict(suppliers=len(suppliers), openOrders=len(seen), missingLines=len(pending),
                 productDatePairs=count, lotClassifications=classifications, holdChecked=True,
-                cutoffExportRows=exported, issueStates=len(replay), errors=errors)
+                cutoffExportRows=exported, callSheetsOrdersAndPacks=call_sheets,
+                issueStates=len(replay), errors=errors)
 
 
 if __name__ == "__main__":

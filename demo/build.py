@@ -42,8 +42,19 @@ def evidence(data):
     if hashlib.sha256(queue.read_bytes()).hexdigest() != snapshot("backlog")["extractSHA256"]:
         raise ValueError("Unexpected receiving export")
     with queue.open(encoding="utf-8", newline="") as f:
-        followup = [{k: row[k] for k in ("supplier", "po", "product", "missing", "due")}
-                    for row in csv.DictReader(f)]
+        followup = list(csv.DictReader(f))
+    carriers = {r["ID"]: r["Name"] for r in reserve.rows(data, "carriers")}
+    # This frozen export has one delivery trail per PO. Never collapse split
+    # shipments into a call to an arbitrary carrier if the input changes.
+    trails = {}
+    for row in followup:
+        path = tuple(row[k] for k in ("supplier", "due", "shipments", "carrier", "eta"))
+        if row["as_of"] != reserve.SNAPSHOT.isoformat() or trails.setdefault(row["po"], path) != path:
+            raise ValueError("Expected one Dec 11 delivery trail per short PO")
+        shipment, carrier, eta = path[-3:]
+        if (shipment, carrier, eta) != ("No open shipment",) * 3:
+            if carrier not in carriers or "," in shipment or not eta.startswith("2026-12-"):
+                raise ValueError("Review shipment trails before grouping calls")
     for row in suppliers.values():
         if len({x["po"] for x in followup if x["supplier"] == row["name"]}) != row["openShort"]:
             raise ValueError("Missing order count disagrees with SCO")
@@ -57,7 +68,7 @@ def evidence(data):
             if units != int(units):
                 raise ValueError("Lot quantity is not a whole number")
             bins[row["ProductId"]].append([row["ExpirationDate"], row["id"], int(units)])
-    return dict(suppliers=list(suppliers.values()), followup=followup,
+    return dict(suppliers=list(suppliers.values()), followup=followup, carriers=carriers,
                 inventory={k: sorted(v) for k, v in bins.items()},
                 names={row["ID"]: row["Name"] for row in reserve.rows(data, "products")},
                 weather=native["weatherObservation"], replay=snapshot("alerts")["actions"])

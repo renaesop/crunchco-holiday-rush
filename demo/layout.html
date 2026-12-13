@@ -147,6 +147,15 @@ dialog::backdrop{background:#0b211e95}
 #warehouse .ticket{border-top:1px solid var(--line);padding:10px 0;font-size:14px}
 #warehouse .ticket:first-child{border-top:none}
 #warehouse .ticket code{display:block;color:var(--muted)}
+#chase{background:#f3f5f0;border-radius:10px;padding:14px;margin:14px 0}
+#warehouse #chase h3{margin:0}
+#chase .hint{margin:5px 0 10px}
+#call-routes{display:grid;gap:6px}
+#call-routes button{display:flex;align-items:center;justify-content:space-between;text-align:left;gap:8px}
+#call-routes span{display:block;color:var(--muted);font-size:12px;font-weight:500}
+#call-routes strong{color:var(--pine);font-size:13px;white-space:nowrap}
+#call-routes button:hover{background:#e6f2eb}
+#warehouse .ticket .next-step{display:block;color:var(--pine);font-weight:600;margin-top:6px}
 #warehouse .chosen{padding:14px;background:#e6f2eb;border-radius:8px;color:var(--pine);margin:14px 0}
 #warehouse .chosen b,#warehouse .chosen code{display:block}
 #warehouse .hint{font-size:14px;color:var(--muted)}
@@ -277,7 +286,14 @@ CrunchCo<span>Dispatch planner</span></div>
 <dialog id="warehouse" aria-labelledby="check-title">
 <div class="line"><h2 id="check-title"></h2><button id="dismiss" autofocus>Close</button></div>
 <div id="suppliers-view" hidden>
-<p class="hint">Purchase orders due through Dec 11. Each order counts once, even when several lines are short.</p>
+<section id="chase" aria-labelledby="route-count">
+<h3 id="route-count"></h3>
+<p class="hint">All suppliers as of Dec 11. Download a call sheet for each contact. Each order appears once.</p>
+<div id="call-routes"></div>
+<p class="hint" id="monitor-note"></p>
+</section>
+<h3>Look up a supplier</h3>
+<p class="hint">The order due date measures supplier performance. The shipment ETA tells you when to follow up with the carrier.</p>
 <label>Supplier, lowest on-time rate first<select id="vendor"></select></label>
 <div id="performance" role="status"></div>
 <h3 id="pending"></h3><div id="call-list"></div>

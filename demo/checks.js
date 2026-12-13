@@ -1,12 +1,59 @@
 // Optional drill-downs use the same checked snapshot as the native warehouse.
 (() => {
-  const {suppliers, followup, inventory, names, weather, replay} = data.checks;
+  const {suppliers, followup, inventory, names, weather, replay, carriers} = data.checks;
   const rate = (num,den) => (100*num/den).toFixed(1)+"%";
   const vendors = [...suppliers].sort((a,b) => a.percent - b.percent);
   const total = key => sum(vendors, v => v[key]);
   $("otif").textContent = rate(total("onTimeInFull"), total("due"))+" on time in full";
   for (const [i, v] of vendors.entries())
     $("vendor").add(new Option(v.name+" · "+rate(v.onTimeInFull, v.due),i));
+
+  // The due date governs OTIF. Only the shipment ETA governs a carrier trace.
+  function followUp(row) {
+    if (row.shipments === "No open shipment")
+      return {key:"supplier", name:row.supplier, task:"Request a dispatch reference"};
+    if (row.eta < row.as_of)
+      return {key:row.carrier, name:carriers[row.carrier], task:"Request proof of delivery or a revised ETA"};
+    return {key:"monitor", name:"Receiving desk", task:"Check for receipt on the ETA date"};
+  }
+
+  function callSheets() {
+    const routes = new Map();
+    for (const row of followup) {
+      const route = followUp(row);
+      const contact = route.key === "supplier" ? row.supplier : route.key;
+      if (!routes.has(contact)) routes.set(contact,{...route, records:new Map()});
+      const orders = routes.get(contact).records;
+      if (!orders.has(row.po)) orders.set(row.po,{...row, parts:[], units:0});
+      const record = orders.get(row.po);
+      record.parts.push(row.product+" × "+row.missing);
+      record.units += Number(row.missing);
+    }
+    const groups = [...routes.values()];
+    const watch = groups.find(g => g.key === "monitor");
+    const calls = groups.filter(g => g !== watch).sort((a,b) => b.records.size - a.records.size);
+    const orders = sum(calls,g => g.records.size);
+    $("route-count").textContent = orders+" orders need a call · "+calls.length+" contacts";
+    $("monitor-note").textContent = watch ?
+      "The receiving desk tracks "+watch.records.size+" more orders. Their ETAs have not passed. Stock stays unchanged until receipt." : "";
+    for (const {key,name,task,records} of watch ? [...calls,watch] : calls) {
+      const list = [...records.values()].sort((a,b) =>
+        a.eta.localeCompare(b.eta) || a.due.localeCompare(b.due) || a.po.localeCompare(b.po));
+      const btn = node("button","");
+      const qty = list.length+" order"+(list.length === 1 ? "" : "s");
+      const label = node("div",name+" · "+qty);
+      label.append(node("span",task));
+      btn.append(label,node("strong","CSV ↓"));
+      btn.setAttribute("aria-label","Download "+name+" · "+qty+" as CSV");
+      btn.onclick = () => saveCSV(key,[
+        ["as_of","contact","action","po","supplier","due","carrier","shipment","eta","packs_short","items"],
+        ...list.map(r => [r.as_of,name,task,r.po,r.supplier,r.due,carriers[r.carrier] || "",
+          key === "supplier" ? "" : r.shipments,key === "supplier" ? "" : r.eta,r.units,r.parts.join(" / ")])
+      ],"receiving-"+key+"-"+list[0].as_of+".csv");
+      $("call-routes").append(btn);
+    }
+  }
+  callSheets();
 
   function receiving() {
     const v = vendors[$("vendor").value];
@@ -26,7 +73,11 @@
     for (const item of missing) {
       if (!tasks.has(item.po)) {
         const box = node("div","","ticket");
-        box.append(node("b","Due "+item.due),node("code","PO "+item.po));
+        const route = followUp(item);
+        const detail = route.key === "supplier" ? "No open shipment" :
+          carriers[item.carrier]+" · ETA "+item.eta+" · "+short(item.shipments);
+        box.append(node("b","Due "+item.due),node("code","PO "+item.po),
+          node("span",detail,"next-step"),node("span",route.task,"hint"));
         tasks.set(item.po, box);
       }
       tasks.get(item.po).append(node("div",item.product+" · "+item.missing+" missing"));
