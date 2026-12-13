@@ -1,0 +1,5 @@
+Current weights: {current_program}
+Current score: {fitness_score}
+Previous trials:
+{evolution_history}
+Propose a different vector to increase score. Output only one JSON array of 4 integers.

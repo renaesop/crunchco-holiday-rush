@@ -1,0 +1,140 @@
+{
+  "openevolve": "0.4.1",
+  "model": "Qwen3.5-0.8B-MLX-4bit",
+  "mlx_lm": "0.32.2",
+  "mlx": "0.32.5",
+  "training": "13 closed-order dates at 60%, 100% and 140% stock",
+  "baseline": 1.0,
+  "selectedIteration": 7,
+  "weights": [
+    100,
+    10,
+    10,
+    10
+  ],
+  "metrics": {
+    "combined_score": 1.039004748553374,
+    "orders": 1.0332987963152753,
+    "baskets": 1.0471037273741215,
+    "value": 1.0411211609174997
+  },
+  "trials": [
+    {
+      "iteration": 1,
+      "weights": "[10, 90, 80, 100]",
+      "score": 1.0095923161820324
+    },
+    {
+      "iteration": 2,
+      "weights": "[9, 7, 3, 5]",
+      "score": 1.0339803402449375
+    },
+    {
+      "iteration": 3,
+      "weights": "[10, 10, 90, 100]",
+      "score": 1.009132925824877
+    },
+    {
+      "iteration": 4,
+      "weights": "[9, 100, 3, 3]",
+      "score": 1.0298440189646447
+    },
+    {
+      "iteration": 5,
+      "weights": "[100, 0, 0, 10]",
+      "score": 1.0310205250346351
+    },
+    {
+      "iteration": 6,
+      "weights": "[7] [7] [7] [7]",
+      "score": 0.0
+    },
+    {
+      "iteration": 7,
+      "weights": "[100, 10, 10, 10]",
+      "score": 1.039004748553374
+    },
+    {
+      "iteration": 8,
+      "weights": "[7, 9, 3, 3]",
+      "score": 1.0322630237043189
+    },
+    {
+      "iteration": 9,
+      "weights": "[110, 10, 10, 10]",
+      "score": 0.0
+    },
+    {
+      "iteration": 10,
+      "weights": "[100, 90, 10, 10]",
+      "score": 1.0345966439414602
+    },
+    {
+      "iteration": 11,
+      "weights": "[10, 100, 10, 100]",
+      "score": 1.0241914937691612
+    },
+    {
+      "iteration": 12,
+      "weights": "[140, 90, 10, 10]",
+      "score": 0.0
+    },
+    {
+      "iteration": 13,
+      "weights": "[100, 100, 100, 10]",
+      "score": 1.027011266740522
+    },
+    {
+      "iteration": 14,
+      "weights": "[10, 20, 60, 0]",
+      "score": 1.009738963253517
+    },
+    {
+      "iteration": 15,
+      "skip": "Rewrite is identical to the parent program"
+    },
+    {
+      "iteration": 16,
+      "skip": "Rewrite is identical to the parent program"
+    },
+    {
+      "iteration": 17,
+      "weights": "[100, 100, 100, 10]",
+      "score": 1.027011266740522
+    },
+    {
+      "iteration": 18,
+      "weights": "[100, 10, 8, 8]",
+      "score": 1.0388868251596384
+    },
+    {
+      "iteration": 19,
+      "weights": "[100, 100, 10, 10]",
+      "score": 1.0343328351499754
+    },
+    {
+      "iteration": 20,
+      "weights": "[100, 88, 24, 10]",
+      "score": 1.033976421803687
+    },
+    {
+      "iteration": 21,
+      "skip": "Rewrite is identical to the parent program"
+    },
+    {
+      "iteration": 22,
+      "weights": "[40, 75, 5, 20]",
+      "score": 1.0330470382080232
+    },
+    {
+      "iteration": 23,
+      "weights": "[100, 20, 20, 10]",
+      "score": 1.0387899734898904
+    },
+    {
+      "iteration": 24,
+      "weights": "[7, 9, 3, 2]",
+      "score": 1.0322630237043189
+    }
+  ]
+}

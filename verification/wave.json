@@ -1,0 +1,36 @@
+{
+  "snapshot": "2026-12-11",
+  "through": "2026-12-24",
+  "protectThrough": "2026-12-14",
+  "considered": 146,
+  "open": 400,
+  "protected": 36,
+  "protectedCovered": 36,
+  "weights": [
+    100,
+    10,
+    10,
+    10
+  ],
+  "changed": true,
+  "newlyCovered": 14,
+  "deferred": 7,
+  "extraToAvoidDeferrals": {
+    "PART001": 14
+  },
+  "extraToCoverAll": {
+    "PART001": 129
+  },
+  "priority": {
+    "orders": 82,
+    "baskets": 162,
+    "cents": 816338,
+    "picks": 629
+  },
+  "proposal": {
+    "orders": 89,
+    "baskets": 182,
+    "cents": 905818,
+    "picks": 696
+  }
+}

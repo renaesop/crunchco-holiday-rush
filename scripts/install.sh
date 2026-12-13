@@ -17,7 +17,7 @@ else
     dataset=$1
 fi
 python3 "$root/scripts/stage.py" "$dataset" "$work/stage"
-cp "$dataset/BOM.csv" "$work/stage/BOM.csv"
+cp "$dataset/BOM.csv" "$dataset/salesOrders.csv" "$dataset/salesOrderLines.csv" "$work/stage/"
 if [[ -n "${RUSH_WEATHER_JSON:-}" ]]; then cp "$RUSH_WEATHER_JSON" "$work/weather.json"; else python3 "$root/scripts/weather.py" > "$work/weather.json"; fi
 docker exec "$container" mkdir -p /tmp/holiday-rush/src /tmp/holiday-rush/scripts /tmp/rush-input
 docker cp "$root/src/." "$container:/tmp/holiday-rush/src/"

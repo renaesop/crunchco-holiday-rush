@@ -1,0 +1,43 @@
+language: json
+file_suffix: .json
+max_iterations: 24
+checkpoint_interval: 6
+random_seed: 41
+diff_based_evolution: false
+max_code_length: 96
+llm:
+  api_base: http://127.0.0.1:18767/v1
+  api_key: unused-local
+  models:
+    - name: default_model
+      weight: 1.0
+  max_tokens: 64
+  temperature: 0.95
+  retries: 1
+  timeout: 45
+prompt:
+  template_dir: templates
+  system_message: >-
+    Optimize whole-order picking. Return only [scarcity, baskets, value, urgency],
+    exactly four integer weights from 0 to 100 in a JSON array. No explanation.
+    The first weight avoids consuming scarce parts, the next two reward basket count
+    and value, the last favors earlier dates. Try a high scarcity weight and much
+    lower other weights. Vary the ratios. Maximize 50% orders, 30% baskets, 20% value.
+  num_top_programs: 2
+  num_diverse_programs: 1
+  use_template_stochasticity: false
+database:
+  population_size: 32
+  archive_size: 8
+  num_islands: 2
+  feature_dimensions: [orders, value]
+evaluator:
+  parallel_evaluations: 1
+  cascade_evaluation: false
+  timeout: 25
+evolution_trace:
+  enabled: true
+  include_prompts: false
+  include_code: true
+  include_failures: true
+  buffer_size: 1

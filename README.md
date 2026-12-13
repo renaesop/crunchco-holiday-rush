@@ -2,9 +2,11 @@
 
 **TL;DR** Warehouse staff can see which suppliers deliver complete orders on time, find the earliest safe shipping lot, and open a humidity incident before damp weather damages stock. The app runs in the SC namespace of InterSystems Supply Chain Orchestrator Community Edition. It installs an IRIS dashboard, two Business KPIs, an authenticated inventory API, and a weather integration service.
 
+**New** · [Review the Christmas order plan](#can-we-cover-more-christmas-orders). Compare two reservation lists and see exactly which stores need a call.
+
 ## Run on a local contest instance
 
-You need Docker with Compose for Linux containers, Git, Bash and Python 3. Run the commands from this repository on Linux or macOS. The installation imports the CrunchCo records into a dedicated SCO Community Edition 2026.1-1.7.3 instance.
+You need Docker with Compose for Linux containers, Git, Bash and Python 3. Run the commands from this repository on Linux or macOS. Use a fresh instance to avoid combining inventories. The installation imports the CrunchCo records into a dedicated SCO Community Edition 2026.1-1.7.3 instance.
 
 1. Start the official SCO image and bind its web portal to localhost. Wait until the container log shows `Interoperability System Startup Complete`. Press Ctrl-C to leave the log viewer. Docker keeps the container running in the background.
 
@@ -14,7 +16,7 @@ You need Docker with Compose for Linux containers, Git, Bash and Python 3. Run t
    docker logs --follow "$IRIS_CONTAINER"
    ```
 
-2. Run the installer. It downloads the organizer's pinned snapshot (`90f15b9`), imports the nine source tables and installs the dashboard, KPIs, API and humidity service. The weather adapter uses Open-Meteo's current outdoor humidity for the coordinates of CrunchCo's Harrisburg warehouse. Its UTC observation time is independent of the December 11 inventory snapshot.
+2. Run the installer. It downloads the organizer's pinned snapshot (`90f15b9`), imports the nine source tables and stages the sales and BOM CSVs for planning and installs the dashboard, KPIs, API and humidity service. The weather adapter uses Open-Meteo's current outdoor humidity for the coordinates of CrunchCo's Harrisburg warehouse. Its UTC observation time is independent of the December 11 inventory snapshot.
 
    ```sh
    bash scripts/install.sh
@@ -49,6 +51,48 @@ do $system.Status.DisplayError(##class(%DeepSee.Utils).%BuildCube("RushWeather")
 halt
 IRIS
 ```
+
+## Can we cover more Christmas orders?
+
+On December 11, Sam can reserve today's safe stock for 146 open orders with committed ship dates through December 24. All 36 orders due by Monday, December 14 keep their original decisions. The constraint is candy cane packs. Of the 70 usable packs, the protected orders take 55.
+
+| Plan | Complete orders | Baskets | Order value covered |
+| --- | ---: | ---: | ---: |
+| Earliest committed date first | 82 | 162 | $8,163.38 |
+| OpenEvolve proposal | 89 | 182 | $9,058.18 |
+
+**Call the supplier before switching.** The proposal adds 14 orders but displaces seven due December 15–16. If the supplier can deliver 14 more usable packs before packing, both groups can be covered, for 96 complete orders. Filling all 146 takes 129 additional packs. If no replenishment is possible, review the seven affected stores before changing the plan. Dollar figures are order face values. The tool records no sales and writes no stock.
+
+### Open the review sheet
+
+After installation, run the following commands from the project directory. The [Embedded Python report](scripts/wave.py) reads live SCO lots and the pinned sales orders and component bills. It assumes immediate packing at the snapshot date, no incoming supplies and no additional reservations. It excludes partial shipments. The seven simulated pickups below are a **separate** exercise using the same inventory.
+
+```sh
+docker exec -i "$IRIS_CONTAINER" iris session IRIS -U SC <<'IRIS'
+do ##class(%SYS.Python).Import("runpy")."run_path"("/tmp/holiday-rush/scripts/wave.py")
+halt
+IRIS
+mkdir -p review
+docker cp "$IRIS_CONTAINER:/tmp/rush-wave/." review/
+```
+
+Open `review/index.html` locally. It opens on the 21 affected orders. Filter by Defer, Add or Protected, or search by order ID. Use only one pick list at a time. Each CSV contains the component, lot ID, quantity and expiration for every allocation. Both plans take the earliest eligible lot first, excluding everything expiring through January 1.
+
+### Verify without a model
+
+The [recorded run](verification/wave.json) uses a [four-weight policy](evolution/README.md) selected in 24 OpenEvolve iterations on closed orders. To try the report without Docker or reproduce the numerical checks, use Python 3.9+ from the project directory.
+
+```sh
+git clone https://github.com/isc-chlangle/sc-developer-contest-setup.git /tmp/holiday-sco-case
+git -C /tmp/holiday-sco-case checkout --detach 90f15b90705043aab2cd79092db925acc3604a62
+export RUSH_DATASET=/tmp/holiday-sco-case/dataset
+python3 scripts/wave.py "$RUSH_DATASET" review-csv
+python3 tests/check_wave.py "$RUSH_DATASET" review-csv
+python3 evolution/replay.py
+python3 -m unittest discover -s tests
+```
+
+Run the same independent checker against `review` to verify the SCO export. It reconstructs component demand from individual sales lines and checks all 629 baseline and 696 proposed lot draws. On this particular snapshot only PART001 binds. A separate 0/1 dynamic program on the remaining 15 packs confirms the proposal reaches the maximum complete orders, then baskets, then value with the protected set fixed. Other inventory mixes can have multiple constraints and carry no such guarantee.
 
 ## Which pickups can leave today?
 
@@ -91,7 +135,7 @@ The installer was also run end to end in a fresh official container on ARM64. Al
 | --- | --- | --- |
 | Build Your Own Dataset | [Original pickup orders](scripts/pickups.csv) feed the [dispatch planner](scripts/dispatch.py). [Reproduce the seven decisions](#which-pickups-can-leave-today). | + |
 | Business Intelligence Visualization | | |
-| Embedded Python | [Order loader](scripts/refresh_iris.py) computes 1,267 due orders using native SCO data. [Dispatch](scripts/dispatch.py) queries live lots in SC. | + |
+| Embedded Python | [Order loader](scripts/refresh_iris.py) computes 1,267 due orders using native SCO data. [Reservations](scripts/wave.py) and [dispatch](scripts/dispatch.py) query live lots in SC. | + |
 | Docker Container Usage | [Compose configuration](compose.yaml), [installation commands](#run-on-a-local-contest-instance) and [warehouse task](#which-pickups-can-leave-today). | + |
 | IPM Package Deployment | | |
 | Online Demo | | |
@@ -104,4 +148,4 @@ The installer was also run end to end in a fresh official container on ARM64. Al
 
 ## Data and tools
 
-Supply-chain records come from the organizer's [contest dataset](https://github.com/isc-chlangle/sc-developer-contest-setup). Outdoor humidity is provided by [Open-Meteo](https://open-meteo.com/). The contest snapshot uses simulated commercial data. An OpenAI assistant helped write and test this entry.
+Supply-chain records come from the organizer's [contest dataset](https://github.com/isc-chlangle/sc-developer-contest-setup). Outdoor humidity is provided by [Open-Meteo](https://open-meteo.com/). The contest snapshot uses simulated commercial data. OpenAI Codex helped write and test this entry. OpenEvolve and a local Qwen model suggested the reservation weights. No model runs in SCO.
