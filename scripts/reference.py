@@ -13,6 +13,26 @@ def load(directory, name):
         return list(csv.DictReader(rows))
 
 
+def shelf_life(rows, as_of):
+    """Reconcile lot counts and pack quantities directly from the organizer CSV."""
+    bands = {name: [0, 0] for name in ("Expired", "Hold 0-21 days", "Ship 22+ days")}
+    items = {}
+    for row in rows:
+        if row["LocationId"] != "LOC-WARE-001":
+            continue
+        quantity = Decimal(row["Quantity"])
+        if quantity <= 0:
+            continue
+        if row["UoM"] != "Each" or int(quantity) != quantity:
+            raise ValueError(f"Expected whole packs in lot {row['id']}")
+        days = (date.fromisoformat(row["ExpirationDate"][:10]) - as_of).days
+        band = "Expired" if days < 0 else "Hold 0-21 days" if days <= 21 else "Ship 22+ days"
+        bands[band][0] += 1
+        bands[band][1] += int(quantity)
+        items.setdefault(row["ProductId"], [0, 0, 0])[list(bands).index(band)] += int(quantity)
+    return {"bands": bands, "byItem": items}
+
+
 def warehouse_brief(directory, as_of):
     suppliers = {row["ID"]: row["Name"] for row in load(directory, "suppliers")}
     products = {row["ID"]: row["Name"] for row in load(directory, "products")}
@@ -45,7 +65,8 @@ def warehouse_brief(directory, as_of):
     first = {}
     risk = []
     cutoff = as_of + timedelta(days=21)
-    for row in load(directory, "productInventory"):
+    inventory = load(directory, "productInventory")
+    for row in inventory:
         if row["LocationId"] != "LOC-WARE-001" or Decimal(row["Quantity"]) <= 0:
             continue
         expiry = date.fromisoformat(row["ExpirationDate"][:10])
@@ -58,7 +79,8 @@ def warehouse_brief(directory, as_of):
         elif item not in first or (lot["expires"], lot["id"]) < (first[item]["expires"], first[item]["id"]):
             first[item] = lot
     return dict(asOf=as_of.isoformat(), excludeThrough=cutoff.isoformat(), suppliers=kpis,
-                firstUsableLot=first, unavailableLots=sorted(risk, key=lambda lot:(lot["expires"],lot["id"])))
+                firstUsableLot=first, unavailableLots=sorted(risk, key=lambda lot:(lot["expires"],lot["id"])),
+                shelfLife=shelf_life(inventory, as_of))
 
 
 if __name__ == "__main__":

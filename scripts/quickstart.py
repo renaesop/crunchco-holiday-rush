@@ -1,6 +1,7 @@
 """Launch a fresh SCO review project and check business results in namespace SC."""
 import argparse
 import json
+import math
 import os
 import shutil
 import subprocess
@@ -17,6 +18,7 @@ while orders.%Next() { write !,"SUPPLIER|",orders.%GetData(1),"|",orders.%GetDat
 write !,"LOT|",##class(Rush.Lots).Next("PART001","LOC-WARE-001",$zdateh("2026-12-11",3)).%ToJSON(),!
 set obs=##class(%SQL.Statement).%ExecDirect(,"SELECT Site, Stamp, Humidity FROM Rush.WeatherReading")
 while obs.%Next() { write !,"WEATHER|",obs.%GetData(1),"|",obs.%GetData(2),"|",obs.%GetData(3),! }
+do ##class(Rush.ReceivingBI).Print()
 halt
 """
 
@@ -37,6 +39,30 @@ def wait_ready(cid, seconds=360):
             return
         time.sleep(2)
     raise RuntimeError(f"SCO did not finish startup in {seconds}s. Check docker logs {cid}")
+
+
+def verify_stock(log, expected):
+    """Check the saved pivots themselves so a working API cannot mask a broken cube."""
+    matches = [line[8:] for line in log.splitlines() if line.startswith("RUSH-BI:")]
+    if len(matches) != 1:
+        raise ValueError("Expected one warehouse pivot result from IRIS")
+    actual = json.loads(matches[0])
+    bands = expected["shelfLife"]["bands"]
+    total = sum(packs for _, packs in bands.values())
+    if actual.get("asOf") != expected["asOf"]:
+        raise ValueError("The warehouse pivots use another date")
+    summary = actual.get("Shelf life", [])
+    if len(summary) != len(bands) or {r[0] for r in summary} != bands.keys():
+        raise ValueError("Missing or duplicate shelf-life band")
+    for band, lots, packs, pct in summary:
+        if ([lots, packs] != bands[band] or
+                not math.isclose(pct, 100 * packs / total, abs_tol=0.00001)):
+            raise ValueError(f"Lot count, quantity or share disagrees for {band}")
+    detail = actual.get("Packs by item", [])
+    wanted = expected["shelfLife"]["byItem"]
+    if len(detail) != len(wanted) or {r[0]: r[1:] for r in detail} != wanted:
+        raise ValueError("Shelf-life split by item differs from the official CSV")
+    return f"{bands['Ship 22+ days'][1]} of {total} packs clear the shelf-life check."
 
 
 def verify(log, expected, weather):
@@ -99,6 +125,7 @@ def start(dataset, live):
         subprocess.run(command, env=env, check=True, cwd=ROOT)
         log = output("docker", "exec", "-i", cid, "iris", "session", "IRIS", "-U", "SC", stdin=CHECK)
         print(verify(log, reference, weather))
+        print(verify_stock(log, reference))
         print("Open http://localhost:52773/csp/sys/%25CSP.Portal.Home.zen")
         print("SC > Analytics > User Portal > Holiday Rush > Monday receiving")
         print("For the remaining examples: export IRIS_CONTAINER=" + cid)

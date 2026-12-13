@@ -1,0 +1,34 @@
+{
+  "asOf": "2026-12-11",
+  "inventorySHA256": "18791bc28acfb60d9817953a66834a31b1417be0d794702c0a09ca5274315104",
+  "sourceRows": 120,
+  "matchedLots": 119,
+  "items": 16,
+  "cutoffExamples": [
+    {
+      "item": "PART002",
+      "date": "2027-01-02",
+      "packs": 1560,
+      "band": "Ship 22+ days"
+    },
+    {
+      "item": "PART004",
+      "date": "2027-01-01",
+      "packs": 70,
+      "band": "Hold 0-21 days"
+    },
+    {
+      "item": "PART007",
+      "date": "2027-01-01",
+      "packs": 2900,
+      "band": "Hold 0-21 days"
+    },
+    {
+      "item": "PART011",
+      "date": "2027-01-01",
+      "packs": 410,
+      "band": "Hold 0-21 days"
+    }
+  ],
+  "result": "53123 of 122783 packs clear the shelf-life check."
+}

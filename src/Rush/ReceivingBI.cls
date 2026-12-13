@@ -2,11 +2,11 @@
 Class Rush.ReceivingBI Extends %RegisteredObject
 {
 
-/// Run the three saved pivots that feed Monday receiving, plus a native drill-down.
+/// Run the dashboard pivots, stock detail and supplier drill-down.
 ClassMethod Read() As %DynamicObject
 {
     set data={}
-    for name="Supplier reliability","Order outcomes","Outdoor humidity" {
+    for name="Supplier reliability","Order outcomes","Outdoor humidity","Shelf life","Packs by item" {
         set path="Holiday Rush/"_name_".pivot"
         set mdx=##class(%DeepSee.Utils).%GetMDXFromPivot(path,.sc,1,,.rs)
         $$$ThrowOnError(sc)
@@ -49,7 +49,7 @@ ClassMethod Print()
         write !,"RUSH-BI:",data.%ToJSON(),!
     } catch ex {
         do $system.Status.DisplayError(ex.AsStatus())
-        zhalt 1
+        halt
     }
 }
 

@@ -4,6 +4,8 @@
 
 [Start SCO locally](#run-on-a-local-contest-instance) · [Try the dispatch planner](https://rawcdn.githack.com/renaesop/crunchco-holiday-rush/94791b3812207f5ba25382ed3c1ab72b0854713c/demo/index.html) · [Watch Sam review the Monday orders (51 seconds, MP4)](https://raw.githubusercontent.com/renaesop/crunchco-holiday-rush/main/verification/monday.mp4) · [Open the supplier call list](#who-should-sam-call-first) · [Reproduce the decisions](#can-we-cover-more-christmas-orders)
 
+**Stock check for December 11** · Only **53,123 of 122,783 packs (43.27%)** clear the shipping cutoff. [See which packs can ship](#which-packs-can-ship) before promising a delivery.
+
 ## Try a stock decision in the browser
 
 [Open the dispatch planner](https://rawcdn.githack.com/renaesop/crunchco-holiday-rush/94791b3812207f5ba25382ed3c1ab72b0854713c/demo/index.html). If the hosting service shows a confirmation, choose **Open the page**. No account or installation is needed. For offline use, download [the same self-contained page](demo/index.html) and open it locally.
@@ -60,7 +62,7 @@ cd crunchco-holiday-rush
 python3 scripts/quickstart.py
 ```
 
-Leave port 52773 free. The [launcher](scripts/quickstart.py) starts the official image, waits for production startup, downloads the pinned contest dataset and installs the app. It then queries SC for all six supplier totals, the first safe PART001 lot and the weather reading. Expect **1,006 of 1,267 orders** on time in full and **10 packs** in that lot. See the [two clean installation results](verification/quickstart.json).
+Leave port 52773 free. The [launcher](scripts/quickstart.py) starts the official image, waits for production startup, downloads the pinned contest dataset and installs the app. It checks the six supplier totals, the first safe PART001 lot, the weather reading and both stock pivots in SC. Expect **1,006 of 1,267 orders** on time in full and **10 packs** in that lot. See the [two clean installation results](verification/quickstart.json).
 
 Open the [local portal](http://localhost:52773/csp/sys/%25CSP.Portal.Home.zen), select **SC**, then **Analytics → User Portal → Holiday Rush → Monday receiving**. Set the container ID for the remaining command-line examples.
 
@@ -100,13 +102,35 @@ Use this alternative when you want to run each step separately.
 
 3. Open the [local IRIS portal](http://localhost:52773/csp/sys/%25CSP.Portal.Home.zen). Select namespace **SC**, open Analytics, then select **Holiday Rush → Monday receiving** in the User Portal. For the inventory route, grant the intended SCO reader the installer-created role **RushWarehouseReader** alongside normal namespace read access. The Business KPI routes use the platform's existing analytics authorization.
 
+## Which packs can ship?
+
+In **SC → Analytics → User Portal → Holiday Rush → Monday receiving**, read **Shelf life at dispatch (packs)** alongside the supplier and humidity panels. The warehouse ships only lots with more than three weeks left. As of December 11, 2026, more than half the stock is still in date but too close to expiry to dispatch.
+
+| Decision | Lots | Packs | Share of packs |
+| --- | ---: | ---: | ---: |
+| Expired before December 11 | 8 | 5,091 | 4.15% |
+| Hold lots expiring December 11 through January 1 | 54 | 64,569 | 52.59% |
+| Ship lots expiring January 2 or later | 57 | 53,123 | 43.27% |
+
+Each share is rounded independently. The [IRIS cube](src/Rush/StockCube.cls) counts positive lots at LOC-WARE-001. One of the 120 inventory records has no stock. Clearing this cutoff still leaves the order planner to match items and quantities to customer orders.
+
+Open **Holiday Rush → Packs by item** to check a specific product. Of 713 packs of gingerbread cookies (PART004), 320 have expired, 160 are on hold and 233 can ship. The hold includes 70 packs expiring on January 1, exactly 21 days away. All 1,560 packs in the PART002 lot expiring on January 2 clear the cutoff.
+
+[Inspect the saved pivots](verification/receiving-bi.json) or [review the lot check](verification/stock.json). To repeat it, keep the review container running, set `IRIS_CONTAINER` as [shown above](#run-on-a-local-contest-instance) and use the [pinned organizer dataset](#verify-without-a-model).
+
+```sh
+python3 tests/check_stock.py /tmp/holiday-sco-case/dataset "$IRIS_CONTAINER"
+```
+
+The check compares every lot ID, item, quantity and shelf-life band to `productInventory.csv`, then verifies the two saved pivots. Expect `119` matched lots across `16` items and `53123 of 122783 packs clear the shelf-life check.`
+
 ## Who should Sam call first?
 
 A late delivery may already be on the shelf. On December 11, calling the supplier with the worst delivery rate would reach just three of the 32 orders still short. Calling the two suppliers with eight shortages each covers half the backlog.
 
 [![Streamlit showing the supplier queue from three live IRIS BI pivots](verification/receiving.png)](verification/receiving.png)
 
-This implements [InterSystems Community Opportunity DPI-I-710](https://ideas.intersystems.com/ideas/DPI-I-710) for the Monday receiving dashboard. The [Streamlit client](bi/receiving.py) starts a local IRIS session through Docker. [Rush.ReceivingBI](src/Rush/ReceivingBI.cls) runs all three saved pivots from [Monday receiving](src/Rush/WarehouseDashboard.cls) through `%DeepSee.Utils.%GetMDXFromPivot` and runs a fourth MDX query crossing vendor and order outcome. [The client](bi/cube.py) checks both margins of the cross-tab against the original pivots before showing a ranking. Its weather panel uses the observation's own UTC timestamp.
+This implements [InterSystems Community Opportunity DPI-I-710](https://ideas.intersystems.com/ideas/DPI-I-710) for the Monday receiving dashboard. The [Streamlit client](bi/receiving.py) starts a local IRIS session through Docker. [Rush.ReceivingBI](src/Rush/ReceivingBI.cls) executes the four [Monday receiving](src/Rush/WarehouseDashboard.cls) pivots and **Packs by item** through `%DeepSee.Utils.%GetMDXFromPivot`. A separate MDX query crosses vendor and order outcome. [The client](bi/cube.py) checks both margins of the cross-tab against the original pivots before showing a ranking. Its weather panel uses the observation's own UTC timestamp.
 
 After the install above, use a local Docker account with access to the contest container. Run these commands from the repository root with Python 3.12.
 
@@ -337,7 +361,7 @@ The [native HTTP report](verification/native-http.json) records a test of all 24
 
 The supplier KPI is available at `/api/SC/scbi/v1/kpi/values/RushSupplierOTIF?expandDimension=supplier`. SCO's KPI endpoint returns whole percentages and supplies its exact numerator and denominator. The dashboard displays percentages with two decimal places. The weather KPI is available at `/api/SC/scbi/v1/kpi/values/RushOutdoorHumidity`.
 
-The installer was also run end to end in a fresh official container on ARM64. All three dashboard pivots executed there, and the inventory and Business KPI endpoints passed the same authenticated checks.
+The installer was also run end to end in a fresh official container on ARM64. All four dashboard pivots and the item breakdown ran there. The earlier authenticated checks cover the inventory and Business KPI endpoints.
 
 ## Technology Bonus Table
 
