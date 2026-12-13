@@ -6,7 +6,7 @@ import argparse
 import csv
 import json
 import sys
-from datetime import date
+from datetime import date, timedelta
 from itertools import combinations
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -126,6 +126,50 @@ def check_arrival(page, orders, base, proposal, capacity, day):
     return len(extra) + 1, alternatives
 
 
+def scheduled_rows(plan, bins):
+    """Rebuild each day's available inventory independently, then run single-day FEFO."""
+    dates = {o.uid: max(reserve.SNAPSHOT, o.due) for o in plan}
+    left = {uid: int(q) for group in bins.values() for _, uid, q in group}
+    for day in sorted(set(dates.values())):
+        cutoff = day + timedelta(days=21)
+        eligible = {part: [(exp, lot, left[lot]) for exp, lot, _ in group
+                           if left[lot] > 0 and date.fromisoformat(exp[:10]) > cutoff]
+                    for part, group in bins.items()}
+        today = [o for o in plan if dates[o.uid] == day]
+        for order, part, lot, qty, expiry in reserve.picks(today, eligible):
+            left[lot] -= int(qty)
+            remaining = (date.fromisoformat(expiry[:10]) - day).days
+            assert left[lot] >= 0 and remaining > 21
+            yield order, part, lot, qty, expiry, day.isoformat(), str(remaining)
+
+
+def check_timing(page, bins, base, proposal, verify_csv):
+    draws = downloads = 0
+    dates = {o.uid: max(reserve.SNAPSHOT, o.due) for o in proposal}
+    at_risk = {uid for uid, _, _, _, expiry in reserve.picks(proposal, bins)
+               if date.fromisoformat(expiry[:10]) <= dates[uid] + timedelta(days=21)}
+    assert page.locator("#shelf-title").inner_text().startswith(f"{len(at_risk)} of {len(proposal)} ")
+    page.select_option("#schedule", "due")
+    assert page.locator("#shelf-title").inner_text().startswith(f"All {len(proposal)} ")
+    assert page.evaluate("document.body.scrollWidth <= innerWidth")
+    for key, plan, button in [("base", base, "#before"), ("proposal", proposal, "#after")]:
+        expected = list(scheduled_rows(plan, bins))
+        actual = page.evaluate("(key) => state[key+'Picks']", key)
+        assert [tuple(map(str, row)) for row in actual] == [r[:5] for r in expected]
+        draws += len(expected)
+        if verify_csv:
+            with page.expect_download() as info:
+                page.locator(button).click()
+            assert "-by-ship-date-" in info.value.suggested_filename
+            with info.value.path().open(newline="") as f:
+                reader = csv.reader(f)
+                assert next(reader) == ["order", "part", "lot", "quantity", "expires", "pick_date", "days_left"]
+                assert list(map(tuple, reader)) == expected
+            downloads += 1
+    page.select_option("#schedule", "today")
+    return draws, downloads
+
+
 def check(page, data, url, mobile):
     failures = []
     page.on("pageerror", lambda err: failures.append(str(err)))
@@ -158,6 +202,7 @@ def check(page, data, url, mobile):
     holds = [""] + [lot[1] for lot in lots["PART001"]]
     weights = json.loads(reserve.POLICY.read_text())
     plans = draws = downloads = forecasts = alternatives = 0
+    scheduled_draws = scheduled_downloads = 0
     for day in days:
         page.select_option("#day", str(day))
         for hold in holds:
@@ -192,7 +237,26 @@ def check(page, data, url, mobile):
                         assert next(reader) == ["order", "part", "lot", "quantity", "expires"]
                         assert list(map(tuple, reader)) == expected
                     downloads += 1
+            n, files = check_timing(page, bins, base, proposal, (day, hold) in [(14, ""), (15, holds[1])])
+            scheduled_draws += n
+            scheduled_downloads += files
     page.locator("#reset").click()
+    assert "67 of 89 " in page.locator("#shelf-title").inner_text()
+    page.locator("#example").click()
+    assert "1c9129bd" in page.locator("#proposal").inner_text()
+    page.locator("#close").click()
+    page.locator("#schedule").press("o")  # Native select type-ahead on macOS and Linux.
+    page.locator("#example").click()
+    assert "Pick Dec 12" in page.locator("#brief").inner_text()
+    assert "a19888ce" in page.locator("#proposal").inner_text()
+    assert "28 days left" in page.locator("#proposal").inner_text()
+    page.locator("#close").click()
+    page.select_option("#day", "15")
+    assert page.locator("#schedule").input_value() == "due"
+    page.locator("#reset").click()
+    assert page.locator("#schedule").input_value() == "today"
+    # A short component must suppress the scheduled list, never export partial orders.
+    assert page.evaluate("picks([{id:'x', day:24, needs:{PART004:91}}], '', true) === null")
     assert page.locator("#results strong").all_text_contents() == ["89", "182", "$9,058.18"]
     assert page.locator("#packs").input_value() == "7"
     assert page.locator("#projected").inner_text() == "89 orders · 179 baskets · $8,923.21"
@@ -202,7 +266,8 @@ def check(page, data, url, mobile):
     assert alternatives == 21
     assert not failures, failures
     return dict(scenarios=plans//2, forecasts=forecasts, alternatives=alternatives, plans=plans, allocations=draws,
-                downloads=downloads, errors=failures)
+                downloads=downloads, scheduledAllocations=scheduled_draws,
+                scheduledDownloads=scheduled_downloads, errors=failures)
 
 
 if __name__ == "__main__":

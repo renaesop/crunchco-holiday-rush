@@ -52,6 +52,14 @@ summary{font-weight:650;font-size:14px;margin-top:14px}
 .shipment:first-child{margin-top:10px}
 code{font-size:12px;overflow-wrap:anywhere}
 .tablecard,#arrival{margin-top:17px}
+#timing{margin:15px 0;padding:13px 15px;background:#f3f5f0;border-radius:8px;align-items:center}
+#timing[data-scheduled=true]{background:#e6f2eb}
+#timing label{flex:0 1 190px}
+#timing div{flex:1 1 290px}
+#timing b{font-size:15px;color:var(--pine)}
+#timing .hint{margin-top:3px}
+#example{font-size:13px;color:#16594d;text-decoration:underline;padding:4px 0;border:0;background:none;min-height:32px}
+#example[hidden]{display:none}
 #arrival{background:#e6f2eb;border-color:#c8dfd1;color:var(--pine)}
 .forecast{display:grid;grid-template-columns:minmax(240px,2fr) 3fr;align-items:center;gap:12px 5%}
 .forecast label{font-size:14px;display:block}
@@ -207,13 +215,21 @@ CrunchCo<span>Dispatch planner</span></div>
 <section class="card tablecard">
 <div class="line"><h2>Order review</h2><span id="showing"></span></div>
 <p class="hint">Defer loses coverage. Add gains it. Keep is covered by both plans. Wait is covered by neither. Select an order ID to compare lots.</p>
+<div class="line" id="timing">
+<label>When will you pick?<select id="schedule">
+<option value="today">Today, Dec 11</option>
+<option value="due">On each ship date</option>
+</select></label>
+<div role="status"><b id="shelf-title"></b><p class="hint" id="shelf-note"></p>
+<button id="example" aria-haspopup="dialog"></button></div>
+</div>
 <div id="bar" aria-hidden="true"></div>
 <div class="line"><div id="filters" role="group" aria-label="Order status"></div>
 <input type="search" id="search" aria-label="Search order IDs" placeholder="Find order ID"></div>
 <div id="scroll" tabindex="0" role="region" aria-label="Order comparison">
 <table><thead><tr><th>Decision</th><th>Order ID</th><th>Ship by</th><th>Baskets</th><th>Candy packs</th><th>Value</th></tr></thead>
 <tbody id="tablebody"></tbody></table><p id="empty" hidden>No matching orders. Try another filter.</p></div>
-<div class="line end"><div><b>Review pick lists</b><p class="hint">Choose one plan. Combining the files would count stock twice.</p></div>
+<div class="line end"><div><b id="list-title">Review pick lists</b><p class="hint">Choose one plan. Combining the files would count stock twice.</p></div>
 <div class="downloads"><button id="before">Date priority ↓ CSV</button><button id="after">OpenEvolve ↓ CSV</button></div></div>
 </section>
 <footer>Read-only simulation using the InterSystems holiday case. All changes stay in this browser. Lots expiring through Jan 1, 2027 are excluded. Held lots are removed before either plan runs. The supplier records and shortage lines came from SCO. The humidity trace replays a separate integration test. No live connection is required.

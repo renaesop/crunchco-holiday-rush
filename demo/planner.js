@@ -39,14 +39,27 @@ function plan(day, held) {
 }
 
 // Consume whole orders in ship-date order, earliest expiry then lot ID for each part.
-function picks(accepted, held) {
+const dispatchDay = o => Math.max(11, o.day);
+const scheduledDate = o => "2026-12-" + dispatchDay(o);
+// Compare calendar dates, independent of the browser's time zone or lot time of day.
+const shelfDays = (expiry, o) =>
+  (Date.parse(expiry.slice(0, 10)) - Date.parse(scheduledDate(o))) / 86400000;
+
+function picks(accepted, held, scheduled = false) {
   const bins = byPart(p => lots[p].filter(x => x[1] !== held).map(x => [...x]));
   const moves = [];
   for (const o of accepted) for (const [part, quantity] of Object.entries(o.needs)) {
     let left = quantity;
     while (left) {
+      // Orders arrive in chronological order. A lot that fails today
+      // can never pass for a later order, even if it has units left.
+      while (scheduled && bins[part].length && shelfDays(bins[part][0][0], o) <= 21)
+        bins[part].shift();
       const lot = bins[part][0];
-      if (!lot) throw Error("No eligible stock for " + part);
+      if (!lot) {
+        if (scheduled) return null;  // Never export a partially covered plan.
+        throw Error("No eligible stock for " + part);
+      }
       const n = Math.min(left, lot[2]);
       moves.push([o.id, part, lot[1], n, lot[0]]);
       lot[2] -= n;
@@ -69,10 +82,41 @@ const node = (tag, text, cls) => {
   return e;
 };
 let state, active;
+const orderById = new Map(orders.map(o => [o.id, o]));
+function pickTiming() {
+  const select = $("schedule");
+  const available = state.baseDue && state.proposalDue;
+  select.options[1].disabled = !available;
+  if (!available) select.value = "today";
+  state.scheduled = select.value === "due";
+  for (const key of ["base", "proposal"])
+    state[key+"Picks"] = state[key+(state.scheduled ? "Due" : "Today")];
+  $("timing").dataset.scheduled = String(state.scheduled);
+  $("list-title").textContent = state.scheduled ? "Pick lists by ship date" : "Pick lists for Dec 11 only";
+  const risk = state.proposalToday.filter(([id,,,,expiry]) => shelfDays(expiry, orderById.get(id)) <= 21);
+  const affected = new Set(risk.map(row => row[0])).size;
+  const example = $("example");
+  example.hidden = !risk.length || !available;
+  $("shelf-title").textContent = state.scheduled ?
+    "All "+state.proposal.length+" OpenEvolve orders keep at least 22 days of shelf life" :
+    affected+" of "+state.proposal.length+" OpenEvolve orders need different lots if you wait";
+  $("shelf-note").textContent = !available ?
+    "Stock cannot cover both alternatives separately on their ship dates. Use these lists only today." :
+    state.scheduled ?
+      "Both lists now use the earliest eligible lots on each ship date. Overdue orders go today. No deliveries assumed." :
+      "These lots qualify today. Switch to ship dates to recheck both lists against the 21-day cutoff.";
+  if (example.hidden) return;
+  const [id, part,,, expiry] = risk[0], order = orderById.get(id);
+  const end = state.proposalDue.find(row => row[0] === id && row[1] === part)[4];
+  example.textContent = "Order "+short(id)+" · "+part+" · "+shelfDays(expiry,order)+
+    " days left if delayed → "+shelfDays(end,order)+" with replacement";
+  example.onclick = () => details(order);
+}
 function details(o) {
   $("order").textContent = "Order " + short(o.id);
   $("uid").textContent = o.id;
   $("brief").textContent = "Due Dec " + o.day + " · " + o.baskets + " baskets · " + money(o.cents);
+  $("brief").textContent += " · Pick Dec " + (state.scheduled ? dispatchDay(o) : 11);
   for (const key of ["base", "proposal"]) {
     const box = $(key);
     box.replaceChildren();
@@ -88,7 +132,8 @@ function details(o) {
     }
     for (const [,p,id,q,t] of rows) {
       const line = node("div", "", "lot");
-      line.append(node("b", q + " × " + parts[p]), node("span", "Exp. " + t.slice(0,10)), node("code", id));
+      line.append(node("b", q + " × " + parts[p]), node("span", "Exp. " + t.slice(0,10) +
+        (state.scheduled ? " · " + shelfDays(t,o) + " days left" : "")), node("code", id));
       box.append(line);
     }
   }
@@ -224,7 +269,11 @@ function previewArrival(plan) {
 
 function render() {
   state = plan(+$("day").value, $("lot").value);
-  for (const key of ["base", "proposal"]) state[key+"Picks"] = picks(state[key], state.held);
+  for (const key of ["base", "proposal"]) {
+    state[key+"Today"] = picks(state[key], state.held);
+    state[key+"Due"] = picks(state[key], state.held, true);
+  }
+  pickTiming();
   const a = stats(state.base), b = stats(state.proposal);
   $("results").replaceChildren();
   for (const [i,title] of ["Complete orders","Gift baskets","Order value"].entries()) {
@@ -265,10 +314,15 @@ function render() {
 }
 function download(key) {
   const rows = state[key+"Picks"];
-  const raw = ["order,part,lot,quantity,expires", ...rows.map(r => r.join(","))].join("\r\n")+"\r\n";
+  const heading = "order,part,lot,quantity,expires" + (state.scheduled ? ",pick_date,days_left" : "");
+  const lines = rows.map(row => {
+    const o = orderById.get(row[0]);
+    return state.scheduled ? [...row, scheduledDate(o), shelfDays(row[4], o)] : row;
+  });
+  const raw = [heading, ...lines.map(r => r.join(","))].join("\r\n")+"\r\n";
   const url = URL.createObjectURL(new Blob([raw], {type:"text/csv;charset=utf-8"}));
   const a = document.createElement("a");
-  a.download = "review-"+key+"-dec"+state.day+"-"+(short(state.held)||"all")+".csv";
+  a.download = "review-"+key+(state.scheduled ? "-by-ship-date" : "")+"-dec"+state.day+"-"+(short(state.held)||"all")+".csv";
   a.href = url;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 3000);
@@ -282,7 +336,8 @@ for (const item of calls) {
 }
 $("day").onchange = $("lot").onchange = render;
 $("search").oninput = list;
-$("reset").onclick = () => { $("day").value = "14"; $("lot").value = ""; render() };
+$("schedule").onchange = pickTiming;
+$("reset").onclick = () => { $("schedule").value = "today"; $("day").value = "14"; $("lot").value = ""; render() };
 $("before").onclick = () => download("base");
 $("after").onclick = () => download("proposal");
 $("close").onclick = () => $("inspect").close();
