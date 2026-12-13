@@ -1,7 +1,7 @@
 {
-  "verifiedAt": "2026-12-13T19:12:38+00:00",
-  "demo": "https://rawcdn.githack.com/renaesop/crunchco-holiday-rush/9c3c7a1173cdb5c0c38593e0d01e37fcba808e4b/demo/index.html",
-  "sha256": "d237ea0771e8f708b0b501a0b86554d42551bc4b5b309520f96ed684db0f8559",
+  "verifiedAt": "2026-12-13T20:01:48+00:00",
+  "demo": "https://rawcdn.githack.com/renaesop/crunchco-holiday-rush/e36b4c3db174354c68c91c2ce97971dc256f5aea/demo/index.html",
+  "sha256": "7ecf3573e670410176a9c0424b9af8c422c75977b0af4b40945624e3eab54eeb",
   "organizerCommit": "90f15b90705043aab2cd79092db925acc3604a62",
   "SCOExportSHA256": "51d90951168a2899eb07c701c23a84b51c305cbcf82b5cb10d5b8a2faa0e41fb",
   "browser": "Chromium, fresh contexts, public URL, no credentials",
@@ -49,9 +49,10 @@
     "Check the scheduled CSV dates and shelf days, the 21-day replacement for order 7e794f03, reset, and suppression of a partial plan when a component runs short.",
     "Count distinct customer IDs on deferred bookings. Match each name, order ID, account, committed ship date, basket count and amount in both exports to the organizer files.",
     "With the delivery estimate at its maximum, reconstruct ship-date picks from current stock alone for both handoff choices. Compare all 32 new CSV files per viewport across eight eligible scenarios.",
-    "Compare all shelf-life totals against productInventory.csv with and without a held lot. Read back each forward-date export and two held-lot exports. Check the three Monday replacement lookups."
+    "Compare all shelf-life totals against productInventory.csv with and without a held lot. Read back each forward-date export and two held-lot exports. Check the three Monday replacement lookups.",
+    "Read all five receiving downloads. Check every purchase order once, each missing line and its quantity, the shipment ID, carrier and next action against the original carrier and shipment files and the verified SCO extract."
   ],
-  "reproduce": "python3 tests/check_demo.py \"$RUSH_DATASET\" --url https://rawcdn.githack.com/renaesop/crunchco-holiday-rush/9c3c7a1173cdb5c0c38593e0d01e37fcba808e4b/demo/index.html",
+  "reproduce": "python3 tests/check_demo.py \"$RUSH_DATASET\" --url https://rawcdn.githack.com/renaesop/crunchco-holiday-rush/e36b4c3db174354c68c91c2ce97971dc256f5aea/demo/index.html",
   "warehouseChecksByViewportWidth": {
     "1366": {
       "suppliers": 6,
@@ -61,6 +62,28 @@
       "lotClassifications": 1800,
       "holdChecked": true,
       "cutoffExportRows": 143,
+      "callSheetsOrdersAndPacks": {
+        "FedEx": [
+          12,
+          6700
+        ],
+        "DHL": [
+          8,
+          4880
+        ],
+        "UPS": [
+          7,
+          3390
+        ],
+        "Harvest Hollow Nut Co.": [
+          1,
+          680
+        ],
+        "Receiving desk": [
+          4,
+          1570
+        ]
+      },
       "issueStates": 6,
       "errors": []
     },
@@ -72,6 +95,28 @@
       "lotClassifications": 1800,
       "holdChecked": true,
       "cutoffExportRows": 143,
+      "callSheetsOrdersAndPacks": {
+        "FedEx": [
+          12,
+          6700
+        ],
+        "DHL": [
+          8,
+          4880
+        ],
+        "UPS": [
+          7,
+          3390
+        ],
+        "Harvest Hollow Nut Co.": [
+          1,
+          680
+        ],
+        "Receiving desk": [
+          4,
+          1570
+        ]
+      },
       "issueStates": 6,
       "errors": []
     },
@@ -83,12 +128,34 @@
       "lotClassifications": 1800,
       "holdChecked": true,
       "cutoffExportRows": 143,
+      "callSheetsOrdersAndPacks": {
+        "FedEx": [
+          12,
+          6700
+        ],
+        "DHL": [
+          8,
+          4880
+        ],
+        "UPS": [
+          7,
+          3390
+        ],
+        "Harvest Hollow Nut Co.": [
+          1,
+          680
+        ],
+        "Receiving desk": [
+          4,
+          1570
+        ]
+      },
       "issueStates": 6,
       "errors": []
     }
   },
   "inventorySHA256": "18791bc28acfb60d9817953a66834a31b1417be0d794702c0a09ca5274315104",
-  "reproduceWarehouse": "python3 tests/check_warehouse.py \"$RUSH_DATASET\" --url https://rawcdn.githack.com/renaesop/crunchco-holiday-rush/9c3c7a1173cdb5c0c38593e0d01e37fcba808e4b/demo/index.html",
+  "reproduceWarehouse": "python3 tests/check_warehouse.py \"$RUSH_DATASET\" --url https://rawcdn.githack.com/renaesop/crunchco-holiday-rush/e36b4c3db174354c68c91c2ce97971dc256f5aea/demo/index.html",
   "shipDateReview": {
     "priorityThrough": "2026-12-14",
     "heldLot": null,
@@ -183,6 +250,22 @@
         "packs": 93,
         "lastShipDate": "2026-12-13"
       }
+    ]
+  },
+  "receivingFollowUp": {
+    "asOf": "2026-12-11",
+    "carrierTraceOrders": 27,
+    "supplierReferenceOrders": 1,
+    "watchUntilETAOrders": 4,
+    "purchaseOrders": 32,
+    "missingLines": 63,
+    "missingUnits": 17220,
+    "unitsAddedToStock": 0,
+    "sourceFiles": [
+      "carriers.csv",
+      "supplyShipmentLines.csv",
+      "supplyShipments.csv",
+      "demo/shortages.csv"
     ]
   }
 }
