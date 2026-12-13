@@ -60,6 +60,12 @@ code{font-size:12px;overflow-wrap:anywhere}
 #projected{font-size:clamp(17px,2vw,23px);font-weight:700;letter-spacing:-.025em}
 #change{font-size:14px;margin-top:4px}
 #arrival p.hint{margin:5px 0 0;color:#39564c}
+#minimum{margin-top:12px;border-top:1px solid #bbd6c7}
+#minimum summary{font-size:16px}
+#minimum .pair,#mix{margin-top:10px}
+#minimum ul{padding:0;list-style:none;font-size:13px;margin:0}
+#minimum li{padding:3px 0}
+#minimum code{font-weight:600}
 #included{font:13px/1.7 ui-monospace,monospace;margin-top:6px;overflow-wrap:anywhere}
 @media(max-width:760px){.forecast{grid-template-columns:1fr;gap:4px}}
 #bar{display:flex;gap:3px;height:10px;margin:16px 0 12px;border-radius:4px;overflow:hidden}
@@ -148,7 +154,18 @@ CrunchCo<span>Dispatch planner</span></div>
 <div role="status" aria-atomic="true"><div id="projected"></div><p id="change"></p></div>
 </div>
 <p class="hint" id="forecast-note">One pack per added order, earliest ship date first. This estimate leaves the order table and pick lists on current stock.</p>
+<p class="hint" id="shortage-hint" hidden>Try fewer packs to see the minimum deferrals needed to match the OpenEvolve order count.</p>
 <details id="added-list"><summary>Which orders could we add?</summary><div id="included"></div></details>
+<details id="minimum" hidden>
+<summary id="target"></summary>
+<p id="mix" role="status"></p>
+<p class="hint"><span id="keep-count"></span> This option keeps protected decisions and minimizes deferrals, breaking ties by baskets, then order value.</p>
+<div class="pair">
+<div><h3>Bookings to defer</h3><ul id="alternate-defer"></ul></div>
+<div><h3>New orders to fill</h3><ul id="alternate-add"></ul></div>
+</div>
+<p class="hint">Review with stores before changing commitments. This forecast never allocates stock or changes the CSVs.</p>
+</details>
 </section>
 <section class="card tablecard">
 <div class="line"><h2>Order review</h2><span id="showing"></span></div>

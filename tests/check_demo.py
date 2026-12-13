@@ -7,6 +7,7 @@ import csv
 import json
 import sys
 from datetime import date
+from itertools import combinations
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
@@ -15,12 +16,85 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import reserve
 
 
-def check_arrival(page, orders, base, proposal, capacity):
+def check_minimum(page, orders, base, proposal, capacity, day, incoming):
+    """Bound the change count by packs, then check the secondary goals by enumeration."""
+    panel = page.locator("#minimum")
+    gain = len(proposal) - len(base)
+    if incoming >= gain:
+        assert panel.is_hidden()
+        return 0
+    assert panel.is_visible()
+    if not panel.evaluate("el => el.open"):
+        panel.locator("summary").click()
+
+    def packs(o):
+        return o.needs.get("PART001", 0)
+
+    assert sum(map(packs, base)) == capacity["PART001"]
+    movable = [o for o in base if o.due.day > day and packs(o)]
+    waiting = [o for o in orders if o.due.day > day and o not in base]
+    assert min(map(packs, waiting)) == 1
+    # Each moved order must itself be replaced. Moving the largest k
+    # can net at most sum(packs - 1) extra orders, even before other checks.
+    net = incoming
+    for minimum, o in enumerate(sorted(movable, key=packs, reverse=True), 1):
+        net += packs(o) - 1
+        if net >= gain:
+            break
+    assert net >= gain
+    by_id = {o.uid[:8]: o for o in orders}
+    assert len(by_id) == len(orders)
+
+    def read_actions(kind):
+        return [by_id[s] for s in page.locator("#alternate-" + kind + " code").all_text_contents()]
+
+    deferred, added = read_actions("defer"), read_actions("add")
+    assert len(deferred) == minimum and all(o in movable for o in deferred)
+    assert len(added) == gain + minimum and all(o in waiting for o in added)
+    chosen = [o for o in base if o not in deferred] + added
+    assert len(chosen) == len(proposal) == len({o.uid for o in chosen})
+    for part, qty in capacity.items():
+        assert sum(o.needs.get(part, 0) for o in chosen) <= qty + (incoming if part == "PART001" else 0)
+
+    # Unlike the browser, enumerate each possible set of displaced bookings.
+    # For additions, try each distribution of pack sizes, taking the highest
+    # basket and cent totals within each size. All other parts are abundant.
+    assert all(p == "PART001" or sum(o.needs.get(p, 0) for o in orders) <= qty
+               for p, qty in capacity.items())
+    groups = [sorted((o for o in waiting if packs(o) == size),
+                     key=lambda o: (o.baskets, o.cents), reverse=True)
+              for size in sorted(set(map(packs, waiting)))]
+
+    def options(i, need, budget):
+        if not need:
+            yield []
+        elif i < len(groups) and packs(groups[i][0]) * need <= budget:
+            for n in range(min(len(groups[i]), need) + 1):
+                group = groups[i][:n]
+                for tail in options(i + 1, need - n, budget - sum(map(packs, group))):
+                    yield group + tail
+
+    optimum = max(reserve.totals([o for o in base if o not in lost] + add)
+                  for lost in combinations(movable, minimum)
+                  for add in options(0, gain + minimum, incoming + sum(map(packs, lost))))
+    total, baskets, cents = reserve.totals(chosen)
+    assert (total, baskets, cents) == optimum
+    suffix = "deferral" if minimum == 1 else "deferrals"
+    assert panel.locator("summary").inner_text() == f"Reach {total} orders with {minimum} {suffix}"
+    assert page.locator("#keep-count").inner_text() == (
+        f"Keep {len(base) - minimum} of {len(base)} original bookings and add {len(added)} orders.")
+    assert page.locator("#mix").inner_text() == (
+        f"{baskets} baskets · ${cents/100:,.2f} · {sum(map(packs, chosen))} packs used")
+    assert page.evaluate("document.body.scrollWidth <= innerWidth")
+    return 1
+
+
+def check_arrival(page, orders, base, proposal, capacity, day):
     """Check every slider position against the CSV orders, including each component."""
     extra = [o for o in orders if o in proposal and o not in base]
     if not extra:
         assert page.locator("#arrival").is_hidden()
-        return 0
+        return 0, 0
     slider = page.locator("#packs")
     assert slider.is_visible()
     assert slider.input_value() == str(len(proposal) - len(base))
@@ -28,10 +102,12 @@ def check_arrival(page, orders, base, proposal, capacity):
     assert all(o.needs["PART001"] == 1 for o in extra)
     page.locator("#added-list summary").click()
     slider.press("Home")
+    alternatives = 0
     for n in range(len(extra) + 1):
         if n:
             slider.press("ArrowRight")
         assert slider.input_value() == str(n)
+        alternatives += check_minimum(page, orders, base, proposal, capacity, day, n)
         selected = base + extra[:n]
         for part, stock in capacity.items():
             used = sum(o.needs.get(part, 0) for o in selected)
@@ -47,7 +123,7 @@ def check_arrival(page, orders, base, proposal, capacity):
             " · ".join(o.uid[:8] for o in extra[:n]) or "No additions at this quantity.")
     # Leave the maximum forecast selected while verifying both live-stock CSVs.
     assert page.evaluate("document.body.scrollWidth <= innerWidth")
-    return len(extra) + 1
+    return len(extra) + 1, alternatives
 
 
 def check(page, data, url, mobile):
@@ -81,7 +157,7 @@ def check(page, data, url, mobile):
     days = [14, 15, 16]
     holds = [""] + [lot[1] for lot in lots["PART001"]]
     weights = json.loads(reserve.POLICY.read_text())
-    plans = draws = downloads = forecasts = 0
+    plans = draws = downloads = forecasts = alternatives = 0
     for day in days:
         page.select_option("#day", str(day))
         for hold in holds:
@@ -93,7 +169,9 @@ def check(page, data, url, mobile):
             gaps = {part: max(0, sum(o.needs.get(part, 0) for o in union) - n)
                     for part, n in capacity.items()}
             assert all(v == 0 or k == 'PART001' for k, v in gaps.items())
-            forecasts += check_arrival(page, orders, base, proposal, capacity)
+            positions, swaps = check_arrival(page, orders, base, proposal, capacity, day)
+            forecasts += positions
+            alternatives += swaps
             state = page.evaluate("""() => ({
                 gap: state.gap, base: state.basePicks, proposal: state.proposalPicks,
                 labels: orders.map(o=>[o.id,state.label(o)])
@@ -119,8 +197,11 @@ def check(page, data, url, mobile):
     assert page.locator("#packs").input_value() == "7"
     assert page.locator("#projected").inner_text() == "89 orders · 179 baskets · $8,923.21"
     assert not page.locator("#added-list").evaluate("el => el.open")
+    assert page.locator("#minimum").is_hidden()
+    assert page.locator("#shortage-hint").is_visible()
+    assert alternatives == 21
     assert not failures, failures
-    return dict(scenarios=plans//2, forecasts=forecasts, plans=plans, allocations=draws,
+    return dict(scenarios=plans//2, forecasts=forecasts, alternatives=alternatives, plans=plans, allocations=draws,
                 downloads=downloads, errors=failures)
 
 

@@ -114,6 +114,77 @@ function list() {
   $("scroll").scrollTop = 0;
   for (const b of $("filters").children) b.setAttribute("aria-pressed", String(b.dataset.action === active));
 }
+// A second decision: how many bookings must actually move to reach the
+// proposed count? This exact solver only applies to a single scarce part.
+function leastDisruption(plan, incoming) {
+  const goal = plan.proposal.length;
+  if (plan.base.length + incoming >= goal) return null;
+  const demand = need(orders);
+  if (Object.keys(plan.stock).some(p => p !== "PART001" && demand[p] > plan.stock[p])) return null;
+  // Freeze every protected decision. Orders without candy use no scarce
+  // resource, so keeping all of them cannot worsen the primary objective.
+  const fixed = plan.base.filter(o => o.day <= plan.day || !o.needs.PART001);
+  const budget = plan.stock.PART001 + incoming - need(fixed).PART001;
+  const count = goal - fixed.length;
+  if (budget < 0 || count < 0 || count > budget) return null;
+  // For each (orders, packs spent), keep the most original bookings.
+  // Break ties by baskets, then cents. Descending counts prevent reuse.
+  const best = Array.from({length:count + 1}, () => Array(budget + 1));
+  best[0][0] = {kept:0, baskets:0, cents:0, rows:[]};
+  function better(a, b) {
+    if (!b) return true;
+    if (a.kept !== b.kept) return a.kept > b.kept;
+    if (a.baskets !== b.baskets) return a.baskets > b.baskets;
+    return a.cents > b.cents;
+  }
+  for (const o of orders) {
+    const packs = o.needs.PART001;
+    if (o.day <= plan.day || !packs) continue;
+    const booked = Number(plan.base.includes(o));
+    for (let k = count; k > 0; --k) {
+      for (let n = packs; n <= budget; ++n) {
+        const prev = best[k-1][n-packs];
+        if (!prev) continue;
+        const next = {kept:prev.kept + booked, baskets:prev.baskets + o.baskets,
+          cents:prev.cents + o.cents, rows:[...prev.rows, o]};
+        if (better(next, best[k][n])) best[k][n] = next;
+      }
+    }
+  }
+  let winner;
+  for (const option of best[count]) if (option && better(option, winner)) winner = option;
+  if (!winner) return null;
+  const chosen = fixed.concat(winner.rows);
+  return {chosen, defer:plan.base.filter(o => !chosen.includes(o)),
+    add:winner.rows.filter(o => !plan.base.includes(o))};
+}
+
+function showAlternative(plan, n) {
+  const option = leastDisruption(plan, n);
+  const panel = $("minimum");
+  panel.hidden = !option;
+  if (!option) {
+    panel.open = false;
+    return;
+  }
+  const [total, baskets, cents] = stats(option.chosen);
+  const lost = option.defer.length;
+  $("target").textContent = "Reach "+total+" orders with "+lost+(lost === 1 ? " deferral" : " deferrals");
+  $("mix").textContent = baskets+" baskets · "+money(cents)+" · "+need(option.chosen).PART001+" packs used";
+  $("keep-count").textContent = "Keep "+(plan.base.length - lost)+" of "+plan.base.length+
+    " original bookings and add "+option.add.length+" orders.";
+  for (const key of ["defer","add"]) {
+    const list = $("alternate-"+key);
+    list.replaceChildren();
+    for (const o of option[key]) {
+      const row = node("li", "");
+      row.append(node("code", short(o.id)), " · Dec "+o.day+" · "+o.needs.PART001+
+        (o.needs.PART001 === 1 ? " pack" : " packs"));
+      list.append(row);
+    }
+  }
+}
+
 // A delivery can protect all original bookings without inventing a pickable lot.
 // Only show the one-pack-per-order calculation when the union supports it.
 function previewArrival(plan) {
@@ -125,6 +196,7 @@ function previewArrival(plan) {
   const input = $("packs");
   $("arrival").hidden = !supported;
   $("added-list").open = false;
+  $("minimum").open = false;
   input.oninput = null;
   if (!supported) return;
   // The default asks how to match the proposed order count with no deferrals.
@@ -133,6 +205,7 @@ function previewArrival(plan) {
   input.value = match;
   input.oninput = () => {
     const n = input.valueAsNumber;
+    showAlternative(plan, n);
     const added = extra.slice(0, n);
     const [total, baskets, cents] = stats(plan.base.concat(added));
     $("quantity").textContent = n+" / "+extra.length;
@@ -142,6 +215,7 @@ function previewArrival(plan) {
       Math.abs(diff)+(Math.abs(diff) === 1 ? " order " : " orders ")+
       (diff < 0 ? "fewer" : "more")+" than OpenEvolve.";
     $("change").textContent = "Keep all "+plan.base.length+" original bookings. "+comparison;
+    $("shortage-hint").hidden = !match || n < match;
     $("included").textContent = n ? added.map(o => short(o.id)).join(" · ") :
       "No additions at this quantity.";
   };
