@@ -2,7 +2,7 @@
 
 **TL;DR** Warehouse staff can see which suppliers deliver complete orders on time, find the earliest safe shipping lot, and open a humidity incident before damp weather damages stock. The app runs in the SC namespace of InterSystems Supply Chain Orchestrator Community Edition. It installs an IRIS dashboard, two Business KPIs, an authenticated inventory API, and a weather integration service.
 
-**New** · [Review the Christmas order plan](#can-we-cover-more-christmas-orders). Compare two reservation lists and see exactly which stores need a call.
+[Watch Sam review the Monday orders (51 seconds, MP4)](https://raw.githubusercontent.com/renaesop/crunchco-holiday-rush/main/verification/monday.mp4) · [Reproduce the decisions](#can-we-cover-more-christmas-orders)
 
 ## Run on a local contest instance
 
@@ -61,7 +61,21 @@ On December 11, Sam can reserve today's safe stock for 146 open orders with comm
 | Earliest committed date first | 82 | 162 | $8,163.38 |
 | OpenEvolve proposal | 89 | 182 | $9,058.18 |
 
-**Call the supplier before switching.** The proposal adds 14 orders but displaces seven due December 15–16. If the supplier can deliver 14 more usable packs before packing, both groups can be covered, for 96 complete orders. Filling all 146 takes 129 additional packs. If no replenishment is possible, review the seven affected stores before changing the plan. Dollar figures are order face values. The tool records no sales and writes no stock.
+**Call the supplier before switching.** OpenEvolve adds 14 orders but displaces seven due December 15–16. If nothing arrives, review those seven stores before changing the plan. If the supplier can deliver seven usable packs before packing, Sam can reach the same count of 89 complete orders and retain every date-priority booking. The mix changes, with three fewer baskets.
+
+### Keep all bookings
+
+Choose **Keep all bookings** in the [review sheet](#open-the-review-sheet). Adjust the slider to the quantity the supplier can deliver. Try searching for `d45bc476`. That December 15 order changes from Defer to Keep.
+
+| Extra candy cane packs | Complete orders | Baskets | Order value covered | Original bookings displaced |
+| ---: | ---: | ---: | ---: | ---: |
+| 0 | 82 | 162 | $8,163.38 | 0 |
+| 7 | 89 | 179 | $8,923.21 | 0 |
+| 14 | 96 | 196 | $9,748.04 | 0 |
+
+All 14 potential additions need exactly one pack apiece. Date priority consumes all the safe packs. Every other part covers the union of the two plans. Under these conditions the slider adds orders by ship date, then placement date and ID. The sheet hides this control if the assumptions fail. Covering all 146 orders would take 129 extra packs.
+
+The figures are simulated reservations at order face value. The planner writes no stock or commitments. The restock view supplies no pick list. Check expiry on arrival, record the new lots and rerun the planner before picking.
 
 ### Open the review sheet
 
@@ -92,7 +106,7 @@ python3 evolution/replay.py
 python3 -m unittest discover -s tests
 ```
 
-Run the same independent checker against `review` to verify the SCO export. It reconstructs component demand from individual sales lines and checks all 629 baseline and 696 proposed lot draws. On this particular snapshot only PART001 binds. A separate 0/1 dynamic program on the remaining 15 packs confirms the proposal reaches the maximum complete orders, then baskets, then value with the protected set fixed. Other inventory mixes can have multiple constraints and carry no such guarantee.
+Run the same independent checker against `review` to verify the SCO export. It reconstructs component demand from individual sales lines and checks all 629 baseline and 696 proposed lot draws. It also checks all 15 slider settings against the original component requirements. On this particular snapshot only PART001 binds. A separate 0/1 dynamic program on the remaining 15 packs confirms the proposal reaches the maximum complete orders, then baskets, then value with the protected set fixed. Other inventory mixes can have multiple constraints and carry no such guarantee.
 
 ## Which pickups can leave today?
 
@@ -144,7 +158,7 @@ The installer was also run end to end in a fresh official container on ARM64. Al
 | Complete the Survey | | |
 | First Article on Developer Community | | |
 | Second Article on Developer Community | | |
-| Video | | |
+| Video | [Monday receiving review · 51 seconds, English captions](https://raw.githubusercontent.com/renaesop/crunchco-holiday-rush/main/verification/monday.mp4). Sam finds an order that would lose its stock and tests deliveries of seven and fourteen packs. [Video file](verification/monday.mp4) | + |
 
 ## Data and tools
 

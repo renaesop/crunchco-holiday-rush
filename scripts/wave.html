@@ -4,65 +4,151 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CrunchCo · Dispatch review</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f5f4ee;color:#153733;font:16px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums}
-main{max-width:1060px;margin:auto;padding:32px 20px}header{border-bottom:2px solid;display:flex;justify-content:space-between;gap:1em;flex-wrap:wrap;padding-bottom:12px}
+*{box-sizing:border-box}
+body{margin:0;background:#f6f6ef;color:#123f37;font:16px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1160px;margin:auto;padding:24px}
+header,.split{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+header{border-bottom:2px solid;padding-bottom:12px}
 small,header{font:600 12px/1.5 ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase}
-h1{font:normal clamp(32px,5vw,54px)/1.12 Georgia,serif;letter-spacing:-.03em;margin:28px 0 12px}h2{font-size:21px;margin:25px 0 8px}
-p{max-width:78ch;margin:8px 0 16px}a{color:inherit;text-underline-offset:3px}
-.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:1px;border:1px solid #ccd5cb;background:#ccd5cb;margin:22px 0}
-.metrics div{padding:16px;background:#fff}strong{display:block;font-size:26px}em{font-style:normal;color:#42645a;font-size:14px}
-aside{background:#fff1dd;border-left:4px solid #a64a21;padding:15px 18px;color:#7f3511}aside:empty{display:none}
-nav{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:15px 0}select,input{border:1px solid #84988e;background:white;color:inherit;padding:9px;border-radius:4px;font:inherit;max-width:100%}
-#scroll{overflow:auto;max-height:54vh;background:white}table{width:100%;border-collapse:collapse;text-align:right;white-space:nowrap}th,td{padding:10px;border-bottom:1px solid #dde4de}
-th{position:sticky;top:0;background:#1a4841;color:white;font-size:14px}td:nth-child(-n+3),th:nth-child(-n+3){text-align:left}
-td:nth-child(3){font:13px ui-monospace,monospace}.Defer{color:#982e0c;background:#fff4e9}.Add{color:#075c42;background:#edfaf2}
-footer{border-top:1px solid;margin-top:28px;padding-top:12px;font-size:14px}
-@media print{nav,footer{display:none}#scroll{overflow:visible;max-height:none}th{position:static}table{font-size:10pt}}
+h1{font:normal clamp(32px,4.2vw,50px)/1.12 Georgia,serif;letter-spacing:-.035em;margin:22px 0 8px}
+h2{font-size:21px;margin:0}
+p{margin:6px 0 15px}a{color:inherit;text-underline-offset:3px}
+#scope{color:#3f635a}#mode{display:flex;gap:2px;border:1px solid #98aba3;background:white;border-radius:6px;padding:3px}
+button{color:inherit;background:white;font:600 15px system-ui;border:0;border-radius:4px;padding:10px 16px;cursor:pointer}
+button[aria-pressed=true]{background:#104d41;color:white}
+button:hover:not([aria-pressed=true]){background:#e5eee6}
+#supply{padding:16px 0 0;display:grid;grid-template-columns:auto minmax(100px,1fr) 112px;gap:16px;align-items:center}
+#supply output{text-align:right;font-size:18px;font-weight:650}
+input[type=range]{accent-color:#0b6451;width:100%;margin:0;cursor:pointer}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;border:1px solid #ccd5cb;background:#ccd5cb;margin:18px 0 12px}
+.metrics div{padding:13px 18px;background:#fff}strong{display:block;font:600 31px/1.27 system-ui;letter-spacing:-.02em}
+em{font-style:normal;color:#42645a;font-size:14px}
+aside{background:#fff0d9;border-left:4px solid #a64a21;padding:13px 16px;color:#79330d}
+aside.good{background:#dff1e6;color:#114f38;border-color:#197253}
+#restock,footer,#legend{font-size:14px;color:#375951}
+#restock{margin:10px 0 18px}
+.rule{border-top:1px solid #bbc9bd;padding-top:14px}
+nav{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+select,input[type=search]{border:1px solid #84988e;background:white;color:inherit;padding:8px;border-radius:4px;font:inherit;max-width:100%}
+#scroll{overflow:auto;max-height:54vh;background:white}
+table{width:100%;border-collapse:collapse;text-align:right;white-space:nowrap}
+th,td{padding:9px 11px;border-bottom:1px solid #dde4de}
+th{position:sticky;top:0;background:#1a4841;color:white;font-size:14px}
+td:nth-child(-n+3),th:nth-child(-n+3){text-align:left}
+td:nth-child(3){font:13px ui-monospace,monospace}
+td:first-child{font-weight:650}.Defer{color:#982e0c;background:#fff4e9}.Add{color:#075c42;background:#edfaf2}
+footer{border-top:1px solid;margin-top:24px;padding:12px 0}
+[hidden]{display:none!important}
+@media(max-width:760px){
+ main{padding:14px}.metrics{grid-template-columns:1fr}.metrics div{display:grid;grid-template-columns:1fr auto;align-items:center;padding:9px 12px}
+ strong{font-size:24px}em{grid-column:1/-1}#supply{grid-template-columns:1fr auto;gap:6px}#packs{grid-row:2;grid-column:1/-1}
+ button{font-size:14px;padding:9px}input[type=search]{width:170px}#mode{width:100%}#mode button{flex:1}
+}
+@media print{nav,footer,button[aria-pressed=false],#packs{display:none}#scroll{overflow:visible;max-height:none}th{position:static}table{font-size:10pt}}
 </style>
 <main>
 <header><b>CrunchCo / Warehouse 001</b><span id="date"></span></header>
 <h1>Which orders can we cover?</h1>
 <p id="scope"></p>
-<section class="metrics" id="metrics"></section>
-<aside id="risk"></aside>
-<h2>Restock before changing commitments</h2>
+<div class="split">
+  <div id="mode" role="group" aria-label="Compare plans">
+    <button id="swap" aria-pressed="true">OpenEvolve proposal</button>
+    <button id="hold" aria-pressed="false">Keep all bookings</button>
+  </div>
+  <small id="assumption"></small>
+</div>
+<div id="supply" hidden>
+  <label for="packs">Extra candy cane packs available before packing</label>
+  <input id="packs" type="range" min="0" value="0" step="1">
+  <output id="qty" for="packs"></output>
+</div>
+<section class="metrics" id="metrics" aria-label="Coverage"></section>
+<aside id="risk" role="status"></aside>
 <p id="restock"></p>
-<h2>Review the order list</h2>
-<p>Defer and Add are proposed changes. Keep means both plans cover the order. Wait means neither covers it. Contact affected stores before making a swap.</p>
-<nav><select aria-label="Show orders" id="filter"><option>Changes</option><option>Defer</option><option>Add</option><option>Keep</option><option>Wait</option><option>Protected</option><option>All</option></select>
-<input id="query" aria-label="Order ID" placeholder="Find an order ID"><output id="count"></output></nav>
-<div id="scroll"><table><thead><tr><th>Proposal</th><th>Ship by</th><th>Sales order</th><th>Baskets</th><th>Candy packs</th><th>Value</th></tr></thead><tbody></tbody></table></div>
-<footer>Download <a href="decisions.csv">decision sheet</a> or one FEFO pick list · <a href="priority.csv">date priority</a> · <a href="proposal.csv">proposed</a>. Never combine the two pick lists. No stock or commitments were changed.</footer>
+<div class="split rule">
+  <h2>Review the order list</h2>
+  <nav><select aria-label="Show orders" id="filter"><option>Changes</option><option>Defer</option><option>Add</option><option>Keep</option><option>Wait</option><option>Protected</option><option>All</option></select>
+  <input type="search" id="query" aria-label="Order ID" placeholder="Find an order ID"><output id="count"></output></nav>
+</div>
+<p id="legend"></p>
+<div id="scroll" tabindex="0" role="region" aria-label="Order decisions"><table><thead><tr><th>Decision</th><th>Ship by</th><th>Sales order</th><th>Baskets</th><th>Candy packs</th><th>Value</th></tr></thead><tbody></tbody></table></div>
+<footer>
+  <div id="files">Download the <a href="decisions.csv">decision sheet</a> or one FEFO pick list · <a href="priority.csv">date priority</a> · <a href="proposal.csv">proposed</a>. Never combine the two lists.</div>
+  <div id="warning" hidden>This scenario has no pick list. Confirm delivery, enter the received lots and rerun the planner before releasing orders.</div>
+  Figures show order value only. No stock or commitments were changed.
+</footer>
 </main>
 <script>
 const [s,rows]=/*DATA*/;
 const el=id=>document.getElementById(id);
 const money=n=>(n/100).toLocaleString("en-US",{style:"currency",currency:"USD"});
 const parts=obj=>Object.entries(obj).map(([p,n])=>n+" × "+(p==="PART001"?"candy cane packs (PART001)":p)).join(", ")||"none";
+const candidates=rows.filter(r=>r.action==="Add");
+const deficit=s.extraToAvoidDeferrals;
+// The union fits every other part. Exactly one extra pack unlocks each
+// candidate only when date priority has no spare candy and all costs are one.
+const canRestock=candidates.length>0 && Object.keys(deficit).length===1 &&
+  deficit.PART001===candidates.length && candidates.every(r=>r.candy===1 && !r.protected);
+let keep=false, decisions=rows;
 el("date").textContent="Stock snapshot · "+s.snapshot;
-el("scope").textContent=s.considered+" of "+s.open+" open orders are due through "+s.through+". Both plans cover "+s.protectedCovered+" of "+s.protected+" orders due through "+s.protectThrough+". All picks assume packing today, with no replenishment.";
-for (const [key,label] of [["orders","Complete orders"],["baskets","Baskets"],["cents","Order value covered"]]){
- const card=document.createElement("div"), fmt=key==="cents"?money:String;
- const a=s.priority[key],b=s.proposal[key];
- for (const [tag,t] of [["small",label],["strong",fmt(b)],["em",fmt(a)+" by date · +"+fmt(b-a)]]){
-   const node=document.createElement(tag);node.textContent=t;card.append(node);
- }
- el("metrics").append(card);
-}
-el("risk").textContent=s.changed?"Review required. "+s.deferred+" orders lose coverage and "+s.newlyCovered+" gain it. Covered value is not realized revenue.":"Keep date priority. The proposed ranking did not improve service without reducing another total.";
-el("restock").textContent="To keep both groups covered, add "+parts(s.extraToAvoidDeferrals)+". For the full wave, add "+parts(s.extraToCoverAll)+". Use only stock outside the three-week exclusion window.";
-if(!s.changed)el("filter").value="All";
+el("scope").textContent=s.considered+" of "+s.open+" open orders are due by "+s.through+". Both plans cover "+s.protectedCovered+" of "+s.protected+" orders due through "+s.protectThrough+".";
+el("mode").hidden=!canRestock;
+el("packs").max=candidates.length;
 function display(){
- const action=el("filter").value,q=el("query").value.trim().toLowerCase();
- const body=document.querySelector("tbody");body.replaceChildren();
- for(const r of rows){
-   if(!r.order.toLowerCase().includes(q))continue;
-   if(!(action==="All"||action===r.action||(action==="Protected"&&r.protected)||(action==="Changes"&&["Defer","Add"].includes(r.action))))continue;
-   const tr=body.insertRow();tr.className=r.action;
-   for(const v of [r.action,r.due,r.order,r.baskets,r.candy,money(r.cents)])tr.insertCell().textContent=v;
- }
- el("count").textContent=body.rows.length+" orders";el("scroll").scrollTop=0;
+  const action=el("filter").value,q=el("query").value.trim().toLowerCase();
+  const body=document.querySelector("tbody");body.replaceChildren();
+  for(const r of decisions){
+    if(!r.order.toLowerCase().includes(q))continue;
+    if(!(action==="All"||action===r.action||(action==="Protected"&&r.protected)||(action==="Changes"&&["Defer","Add"].includes(r.action))))continue;
+    const tr=body.insertRow();tr.className=r.action;
+    for(const v of [r.action,r.due,r.order,r.baskets,r.candy,money(r.cents)])tr.insertCell().textContent=v;
+  }
+  el("count").textContent=body.rows.length+(body.rows.length===1?" order":" orders");el("scroll").scrollTop=0;
 }
-el("filter").onchange=el("query").oninput=display;display();
+function render(){
+  const n=Number(el("packs").value), left=candidates.length-n;
+  let totals=s.proposal;
+  decisions=rows;
+  if(keep){
+    const extra=candidates.slice(0,n);
+    const added=new Set(extra.map(r=>r.order));
+    const retained=rows.filter(r=>["Keep","Defer"].includes(r.action));
+    const wait=rows.filter(r=>r.action==="Wait"||(r.action==="Add"&&!added.has(r.order)));
+    decisions=[...extra,...retained.map(r=>({...r,action:"Keep"})),...wait.map(r=>({...r,action:"Wait"}))];
+    totals=extra.reduce((t,r)=>({orders:t.orders+1,baskets:t.baskets+r.baskets,cents:t.cents+r.cents}),s.priority);
+  }
+  el("qty").textContent=n+" / "+candidates.length;
+  el("assumption").textContent=keep?"What if · delivery required":"On hand only · pack today";
+  el("metrics").replaceChildren();
+  for(const [key,label] of [["orders","Complete orders"],["baskets","Baskets"],["cents","Order value covered"]]){
+    const card=document.createElement("div"), fmt=key==="cents"?money:String;
+    const a=s.priority[key],b=totals[key];
+    for(const [tag,t] of [["small",label],["strong",fmt(b)],["em",fmt(a)+" by date · +"+fmt(b-a)]]){
+      const node=document.createElement(tag);node.textContent=t;card.append(node);
+    }
+    el("metrics").append(card);
+  }
+  el("risk").classList.toggle("good",keep);
+  el("risk").textContent=keep
+    ? "Retain all "+s.priority.orders+" date-priority orders. "+(left?"Request "+left+" more "+(left===1?"pack":"packs")+" to cover the remaining additions.":"All proposed additions now fit if the delivery arrives.")
+    : s.changed?"Review required. "+s.deferred+" orders lose coverage and "+s.newlyCovered+" gain it. Contact affected stores before making a swap.":"Keep date priority. The alternative did not improve coverage without lowering another total.";
+  el("restock").textContent=keep
+    ? "Each added order uses one extra PART001 pack. Only accept lots outside the three-week exclusion window. Rerun with received lots before picking."
+    : "Keep both groups covered by adding "+parts(deficit)+". For the full wave, add "+parts(s.extraToCoverAll)+". Use only stock outside the three-week exclusion window.";
+  el("legend").textContent=keep
+    ? "Keep retains the original bookings. Add takes proposed additions in ship-date order. Wait remains uncovered. This is a forecast only."
+    : "Defer loses coverage. Add gains coverage. Keep is covered by both plans. Wait is covered by neither.";
+  display();
+}
+function choose(retain){
+  keep=retain && canRestock;
+  el("swap").setAttribute("aria-pressed",String(!keep));el("hold").setAttribute("aria-pressed",String(keep));
+  el("supply").hidden=el("warning").hidden=!keep;el("files").hidden=keep;
+  el("query").value="";
+  el("filter").value=keep||!s.changed?"All":"Changes";
+  render();
+}
+el("swap").onclick=()=>choose(false);el("hold").onclick=()=>choose(true);
+el("packs").oninput=render;el("filter").onchange=el("query").oninput=display;choose(false);
 </script>
 </html>

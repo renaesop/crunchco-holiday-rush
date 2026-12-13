@@ -56,6 +56,7 @@ def check(data, report):
         assert int(r["cents"]) == values[uid] and int(r["baskets"]) == baskets[uid]
         assert r["due"] == headers[uid]["CommittedShipDate"]
         assert (r["protected"] == "True") == (uid in urgent)
+        assert int(r["candy"]) == required[uid]["PART001"]
         assert r["action"] in {"Keep", "Add", "Defer", "Wait"}
     summary = json.loads((report / "summary.json").read_text())
     plans = {}
@@ -90,6 +91,21 @@ def check(data, report):
     assert summary["extraToCoverAll"] == dict(demand(headers) - stock) == {"PART001": 129}
     assert summary["deferred"] == len(by_date - proposed) == 7
     assert summary["newlyCovered"] == len(proposed - by_date) == 14
+    # Every tick in the no-displacement control must be feasible independently.
+    additions = [r["order"] for r in rows if r["action"] == "Add"]
+    assert additions == sorted(proposed - by_date, key=lambda uid: (
+        headers[uid]["CommittedShipDate"], headers[uid]["PlacedDate"], uid))
+    assert all(required[uid]["PART001"] == 1 for uid in additions)
+    assert stock["PART001"] == demand(by_date)["PART001"]
+    for packs in range(len(additions) + 1):
+        held = by_date.union(additions[:packs])
+        assert urgent <= held and len(held) == 82 + packs
+        assert demand(held) - stock == +Counter(PART001=packs)
+        if packs == 7:
+            assert score(held) == (89, 179, 892321)
+        if packs == 14:
+            assert score(held) == (96, 196, 974804)
+    print("Verified all 15 replenishment settings against the original bills of materials.")
     # Only candy binds even if all requests are filled. With the urgent prefix
     # protected, DP over the remaining 15 packs is an exact lexicographic bound.
     budget = int(stock["PART001"] - demand(urgent)["PART001"])
