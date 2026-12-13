@@ -1,0 +1,49 @@
+type: metrics_view
+version: 1
+model: short_lines
+display_name: Receiving exceptions
+dimensions:
+  - column: target
+    display_name: To keep all bookings
+    description: One target per part in the combined priority and OpenEvolve plan. Never add the target across shipments.
+  - column: supplier
+    display_name: Supplier
+  - column: urgency
+    display_name: Delivery status
+  - column: ticket
+    display_name: PO prefix
+  - column: carrier
+    display_name: Carrier
+  - column: promised
+    display_name: Requested delivery
+  - column: eta
+    display_name: Shipment ETA
+  - column: product
+    display_name: Component
+  - column: po
+    display_name: Full purchase order
+  - column: shipments
+    display_name: Shipment reference
+  - column: as_of
+    display_name: Snapshot date
+measures:
+  - name: missing_units
+    display_name: Missing units
+    expression: sum(missing)
+    description: Ordered units less actual receipts, floored at zero on each line. Select a component before comparing quantities.
+    format_preset: humanize
+  - name: late_units
+    display_name: Past due units
+    expression: sum(overdue_units)
+    description: Requested before the snapshot day, excluding orders due today.
+    format_preset: humanize
+  - name: open_pos
+    display_name: Open orders
+    expression: count(distinct po)
+    description: Distinct purchase orders. Multiple missing lines count only once.
+    format_preset: humanize
+  - name: oldest
+    display_name: Days past due
+    expression: max(days)
+    description: Age of the oldest requested delivery in calendar days.
+    format_preset: humanize

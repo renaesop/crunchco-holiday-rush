@@ -1,0 +1,6 @@
+type: explore
+display_name: Which shipment needs a call?
+description: Choose a component. Filter to Past due, then follow the PO and carrier. In-transit shipments are excluded from available stock.
+metrics_view: receiving
+dimensions: '*'
+measures: '*'

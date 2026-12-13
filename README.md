@@ -55,6 +55,28 @@ test -n "$IRIS_CONTAINER" && /tmp/rush-bi-env/bin/streamlit run bi/receiving.py 
 
 To review without Docker, install the same Python dependency and run `env -u IRIS_CONTAINER /tmp/rush-bi-env/bin/streamlit run bi/receiving.py --server.address 127.0.0.1 --browser.gatherUsageStats false`. This mode displays **Recorded IRIS BI run** and uses [a capture from the official SCO container](verification/receiving-bi.json). The recorded weather value comes from the offline installation example. Stop Streamlit with Ctrl-C. Run `python3 tests/test_receiving.py` to compare all six suppliers with [the independent calculation](verification/reference-20261211.json).
 
+## Which shipment needs a call?
+
+Sam needs **14 more usable packs of candy canes** to protect all the original reservations and accept the extra orders found by [OpenEvolve](#can-we-cover-more-christmas-orders). The two outstanding purchases look promising. Both have already missed their shipment ETA, even though one purchase order is still due today.
+
+[![Rill Explore filtered to the missing component, showing both suppliers, PO references and expected dates](verification/backlog.png)](verification/backlog.png)
+
+After the SCO install, use [Rill Developer](https://docs.rilldata.com/developers/get-started/quickstart) locally. Tested with v0.93.5. Run on a trusted workstation with access to the local Docker instance. The refresh reads the SC namespace and writes an ignored extract. It needs no Rill Cloud project.
+
+```sh
+export IRIS_CONTAINER=$(docker compose ps -q sco)
+python3 bi/refresh.py && rill start bi/rill --reset --preview --pull-env=false
+```
+
+1. Open **Which shipment needs a call?** in [Rill](http://localhost:9009/). The December 11 snapshot has 32 distinct open purchase orders across 63 incomplete lines. Filter by component before comparing quantities. A bag and a carton are different units.
+2. Under **To keep all bookings**, select **PART001 · 14 needed**. The plan needs 14 in total. Rill shows 650 units outstanding on two POs. Only 440 units are past the requested date.
+3. Click **Past due**. Ask Cocoa Ridge Chocolatiers and carrier CAR002 to trace PO `2f68421d`, shipment `d9882c88`. It was requested for December 10. The other 210 packs from Harvest Hollow Nut Co. are due December 11. Both shipment ETAs were December 8.
+4. Check the actual receipt and expiry before changing reservations. Until then, leave the current bookings intact. **Clear filters** returns to all suppliers. Stop Rill with Ctrl-C and rerun the commands for a new extract.
+
+The [Embedded Python export](scripts/backlog.py) reads six live SCO tables, recalculates the two reservation plans on native inventory, and checks the set of open POs against IRIS. Each shipment receipt reduces only its own line. The [refresh](bi/refresh.py) reconciles distinct orders per supplier with the BI pivots before replacing the local CSV. [Rill metrics](bi/rill/metrics/receiving.yaml) aggregate the gaps. The eight-character IDs are display hints. Use the full IDs in the dashboard to trace a shipment.
+
+[Recorded checks](verification/backlog.json) cover two container runs and browser filtering. To compare every missing line to the original contest CSVs, run `python3 tests/check_backlog.py "$RUSH_DATASET" bi/rill/backlog.csv` with `RUSH_DATASET` pointing to the pinned organizer dataset directory.
+
 ## A Monday morning in receiving
 
 Start with **Supplier delivery reliability** on the dashboard. Prairie Crunch Snacks supplied every line on time for 111 of 199 due orders, or 55.78%. Ribbon & Box Packaging did so for 197 of 206, or 95.63%. Review late deliveries with Prairie Crunch. For missing stock, start with Cocoa Ridge and Harvest Hollow. Across the warehouse, the snapshot contains 1,006 orders delivered on time in full, 229 completed late and 32 still short. Only delivered quantities count, and a partial delivery cannot cancel a shortage on another line.
@@ -84,7 +106,7 @@ On December 11, Sam can reserve today's safe stock for 146 open orders with comm
 | Earliest committed date first | 82 | 162 | $8,163.38 |
 | OpenEvolve proposal | 89 | 182 | $9,058.18 |
 
-**Call the supplier before switching.** OpenEvolve adds 14 orders but displaces seven due December 15–16. If nothing arrives, review those seven stores before changing the plan. If the supplier can deliver seven usable packs before packing, Sam can reach the same count of 89 complete orders and retain every date-priority booking. The mix changes, with three fewer baskets.
+**[Call the supplier before switching.](#which-shipment-needs-a-call)** OpenEvolve adds 14 orders but displaces seven due December 15–16. If nothing arrives, review those seven stores before changing the plan. If the supplier can deliver seven usable packs before packing, Sam can reach the same count of 89 complete orders and retain every date-priority booking. The mix changes, with three fewer baskets.
 
 ### Keep all bookings
 
@@ -171,7 +193,7 @@ The installer was also run end to end in a fresh official container on ARM64. Al
 | Bonus Title | Proof | Added |
 | --- | --- | --- |
 | Build Your Own Dataset | [Original pickup orders](scripts/pickups.csv) feed the [dispatch planner](scripts/dispatch.py). [Reproduce the seven decisions](#which-pickups-can-leave-today). | + |
-| Business Intelligence Visualization | | |
+| Business Intelligence Visualization | [Interactive Rill Explore](bi/rill/dashboards/dispatch.yaml) connects the [SCO extract](scripts/backlog.py) to a supplier and PO decision. [Reproduce the filters](#which-shipment-needs-a-call) · [Screenshot](verification/backlog.png) · [Checks](verification/backlog.json) | + |
 | Embedded Python | [Order loader](scripts/refresh_iris.py) computes 1,267 due orders using native SCO data. [Reservations](scripts/wave.py) and [dispatch](scripts/dispatch.py) query live lots in SC. | + |
 | Docker Container Usage | [Compose configuration](compose.yaml), [installation commands](#run-on-a-local-contest-instance) and [warehouse task](#which-pickups-can-leave-today). | + |
 | IPM Package Deployment | | |

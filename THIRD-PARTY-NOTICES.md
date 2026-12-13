@@ -27,3 +27,5 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 The observed outdoor humidity in `verification/native-http.json` came from [Open-Meteo](https://open-meteo.com/), retrieved for Harrisburg, Pennsylvania, on 4 December 2026. The API response was normalized to a UTC timestamp, a warehouse code and a percent value. The weather data is available under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+The Rill project runs in [Rill Developer](https://github.com/rilldata/rill). The screenshot in `verification/backlog.png` shows that external BI tool displaying the organizer's simulated case data. Users install Rill separately.

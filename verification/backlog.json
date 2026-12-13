@@ -1,0 +1,52 @@
+{
+  "asOf": "2026-12-11",
+  "organizerCommit": "90f15b90705043aab2cd79092db925acc3604a62",
+  "image": "supplychainorchestrator-community:2026.1-1.7.3",
+  "freshContainerMatched": true,
+  "extractSHA256": "51d90951168a2899eb07c701c23a84b51c305cbcf82b5cb10d5b8a2faa0e41fb",
+  "rillDeveloper": "0.93.5",
+  "rillValidation": {
+    "total_resources": 4,
+    "parse_errors": 0,
+    "parse_warnings": 0,
+    "reconcile_errors": 0,
+    "reconcile_warnings": 0
+  },
+  "independentCheck": {
+    "all": {
+      "lines": 63,
+      "orders": 32,
+      "units": 17220,
+      "overdue": 13180
+    },
+    "target": {
+      "lines": 2,
+      "orders": 2,
+      "units": 650,
+      "overdue": 440
+    },
+    "targetPastDue": {
+      "lines": 1,
+      "orders": 1,
+      "units": 440,
+      "overdue": 440
+    }
+  },
+  "browser": {
+    "engine": "Chromium",
+    "viewport": [
+      1472,
+      976
+    ],
+    "filters": [
+      "PART001 \u00b7 14 needed",
+      "Past due",
+      "Clear filters"
+    ],
+    "verifiedPO": "2f68421d-1b40-48d9-ad24-8b4606521a6e",
+    "verifiedShipment": "d9882c88-e199-4d8b-a7c6-42243814230c",
+    "carrier": "CAR002",
+    "ordersAfterReset": 32
+  },
+  "inventoryWritten": false
+}

@@ -1,0 +1,3 @@
+compiler: rillv1
+display_name: CrunchCo Receiving
+olap_connector: duckdb
