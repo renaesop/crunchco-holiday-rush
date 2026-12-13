@@ -1,7 +1,7 @@
 {
-  "verifiedAt": "2026-12-13T11:06:29+00:00",
-  "demo": "https://rawcdn.githack.com/renaesop/crunchco-holiday-rush/46f470e39dc53bebf66c2f97ff3d7882d67de08a/demo/index.html",
-  "sha256": "43b34db6ec38a0ad6f155a08018f89ad5a87052b6354d0cef99ce26cfee69015",
+  "verifiedAt": "2026-12-13T12:56:08+00:00",
+  "demo": "https://rawcdn.githack.com/renaesop/crunchco-holiday-rush/94791b3812207f5ba25382ed3c1ab72b0854713c/demo/index.html",
+  "sha256": "b1ab8ea5734b8b87fe65124de27d99a434905d9e247c9994736929fa3284274c",
   "organizerCommit": "90f15b90705043aab2cd79092db925acc3604a62",
   "SCOExportSHA256": "51d90951168a2899eb07c701c23a84b51c305cbcf82b5cb10d5b8a2faa0e41fb",
   "browser": "Chromium, fresh contexts, public URL, no credentials",
@@ -15,6 +15,8 @@
       "downloads": 4,
       "scheduledAllocations": 28997,
       "scheduledDownloads": 4,
+      "handoffDownloads": 32,
+      "handoffAllocations": 10026,
       "errors": []
     },
     "390": {
@@ -26,6 +28,8 @@
       "downloads": 4,
       "scheduledAllocations": 28997,
       "scheduledDownloads": 4,
+      "handoffDownloads": 32,
+      "handoffAllocations": 10026,
       "errors": []
     }
   },
@@ -42,9 +46,11 @@
     "First eligible lot across all 24 products for Dec 10 and Dec 11, all individual exclusion reasons and a manual hold",
     "Open, keep and close decisions for all six readings from the isolated SCO integration test. No live issue writes.",
     "Rebuild eligible stock for each pick date. Compare all dated allocations, including holds, against the independent daily inventory reconstruction for both plans.",
-    "Check the scheduled CSV dates and shelf days, the 21-day replacement for order 7e794f03, reset, and suppression of a partial plan when a component runs short."
+    "Check the scheduled CSV dates and shelf days, the 21-day replacement for order 7e794f03, reset, and suppression of a partial plan when a component runs short.",
+    "Count distinct customer IDs on deferred bookings. Match each name, order ID, account, committed ship date, basket count and amount in both exports to the organizer files.",
+    "With the delivery estimate at its maximum, reconstruct ship-date picks from current stock alone for both handoff choices. Compare all 32 new CSV files per viewport across eight eligible scenarios."
   ],
-  "reproduce": "python3 tests/check_demo.py \"$RUSH_DATASET\" --url https://rawcdn.githack.com/renaesop/crunchco-holiday-rush/46f470e39dc53bebf66c2f97ff3d7882d67de08a/demo/index.html",
+  "reproduce": "python3 tests/check_demo.py \"$RUSH_DATASET\" --url https://rawcdn.githack.com/renaesop/crunchco-holiday-rush/94791b3812207f5ba25382ed3c1ab72b0854713c/demo/index.html",
   "warehouseChecksByViewportWidth": {
     "1366": {
       "suppliers": 6,
@@ -78,7 +84,7 @@
     }
   },
   "inventorySHA256": "18791bc28acfb60d9817953a66834a31b1417be0d794702c0a09ca5274315104",
-  "reproduceWarehouse": "python3 tests/check_warehouse.py \"$RUSH_DATASET\" --url https://rawcdn.githack.com/renaesop/crunchco-holiday-rush/46f470e39dc53bebf66c2f97ff3d7882d67de08a/demo/index.html",
+  "reproduceWarehouse": "python3 tests/check_warehouse.py \"$RUSH_DATASET\" --url https://rawcdn.githack.com/renaesop/crunchco-holiday-rush/94791b3812207f5ba25382ed3c1ab72b0854713c/demo/index.html",
   "shipDateReview": {
     "priorityThrough": "2026-12-14",
     "heldLot": null,
@@ -107,6 +113,43 @@
         "baskets": 182,
         "orderCents": 905818
       }
+    }
+  },
+  "customerReview": {
+    "source": [
+      "salesOrders.csv",
+      "customers.csv"
+    ],
+    "join": "salesOrders.CustomerId = customers.ID",
+    "stock": "No incoming inventory, Dec 14 priority, no held lot",
+    "customerWithTwoOrders": "CUST003",
+    "orderPrefixes": [
+      "7061253e",
+      "88baa875"
+    ],
+    "observed": {
+      "proposal": [
+        "6 customers · 7 deferrals",
+        "89 orders · 182 baskets · $9,058.18 covered",
+        [
+          "Snowcap Outfitters",
+          "Evergreen Grocers",
+          "Hearthside Gifts",
+          "Corner Pantry",
+          "Main Street Market",
+          "Giftly Online"
+        ]
+      ],
+      "fewest": [
+        "4 customers · 5 deferrals",
+        "89 orders · 180 baskets · $8,978.20 covered",
+        [
+          "Snowcap Outfitters",
+          "Evergreen Grocers",
+          "Hearthside Gifts",
+          "Corner Pantry"
+        ]
+      ]
     }
   }
 }
