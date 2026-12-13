@@ -1,0 +1,153 @@
+{
+    "Supplier reliability": [
+        [
+            "Cocoa Ridge Chocolatiers",
+            209,
+            178,
+            85.16746411483254
+        ],
+        [
+            "Golden Oven Bakery",
+            221,
+            128,
+            57.918552036199095
+        ],
+        [
+            "Harvest Hollow Nut Co.",
+            195,
+            173,
+            88.71794871794872
+        ],
+        [
+            "North Pole Confections",
+            237,
+            219,
+            92.40506329113924
+        ],
+        [
+            "Prairie Crunch Snacks",
+            199,
+            111,
+            55.778894472361806
+        ],
+        [
+            "Ribbon & Box Packaging",
+            206,
+            197,
+            95.63106796116504
+        ]
+    ],
+    "Order outcomes": [
+        [
+            "Late complete",
+            229
+        ],
+        [
+            "On time in full",
+            1006
+        ],
+        [
+            "Open shortage",
+            32
+        ]
+    ],
+    "Outdoor humidity": [
+        [
+            "2026-12-04T03:30:00Z",
+            75
+        ]
+    ],
+    "Outcome by supplier": [
+        [
+            "Cocoa Ridge Chocolatiers",
+            "Late complete",
+            23
+        ],
+        [
+            "Cocoa Ridge Chocolatiers",
+            "On time in full",
+            178
+        ],
+        [
+            "Cocoa Ridge Chocolatiers",
+            "Open shortage",
+            8
+        ],
+        [
+            "Golden Oven Bakery",
+            "Late complete",
+            87
+        ],
+        [
+            "Golden Oven Bakery",
+            "On time in full",
+            128
+        ],
+        [
+            "Golden Oven Bakery",
+            "Open shortage",
+            6
+        ],
+        [
+            "Harvest Hollow Nut Co.",
+            "Late complete",
+            14
+        ],
+        [
+            "Harvest Hollow Nut Co.",
+            "On time in full",
+            173
+        ],
+        [
+            "Harvest Hollow Nut Co.",
+            "Open shortage",
+            8
+        ],
+        [
+            "North Pole Confections",
+            "Late complete",
+            14
+        ],
+        [
+            "North Pole Confections",
+            "On time in full",
+            219
+        ],
+        [
+            "North Pole Confections",
+            "Open shortage",
+            4
+        ],
+        [
+            "Prairie Crunch Snacks",
+            "Late complete",
+            85
+        ],
+        [
+            "Prairie Crunch Snacks",
+            "On time in full",
+            111
+        ],
+        [
+            "Prairie Crunch Snacks",
+            "Open shortage",
+            3
+        ],
+        [
+            "Ribbon & Box Packaging",
+            "Late complete",
+            6
+        ],
+        [
+            "Ribbon & Box Packaging",
+            "On time in full",
+            197
+        ],
+        [
+            "Ribbon & Box Packaging",
+            "Open shortage",
+            3
+        ]
+    ],
+    "asOf": "2026-12-11"
+}

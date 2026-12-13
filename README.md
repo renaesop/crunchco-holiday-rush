@@ -2,7 +2,7 @@
 
 **TL;DR** Warehouse staff can see which suppliers deliver complete orders on time, find the earliest safe shipping lot, and open a humidity incident before damp weather damages stock. The app runs in the SC namespace of InterSystems Supply Chain Orchestrator Community Edition. It installs an IRIS dashboard, two Business KPIs, an authenticated inventory API, and a weather integration service.
 
-[Watch Sam review the Monday orders (51 seconds, MP4)](https://raw.githubusercontent.com/renaesop/crunchco-holiday-rush/main/verification/monday.mp4) · [Reproduce the decisions](#can-we-cover-more-christmas-orders)
+[Watch Sam review the Monday orders (51 seconds, MP4)](https://raw.githubusercontent.com/renaesop/crunchco-holiday-rush/main/verification/monday.mp4) · [Open the supplier call list](#who-should-sam-call-first) · [Reproduce the decisions](#can-we-cover-more-christmas-orders)
 
 ## Run on a local contest instance
 
@@ -32,9 +32,32 @@ You need Docker with Compose for Linux containers, Git, Bash and Python 3. Run t
 
 3. Open the [local IRIS portal](http://localhost:52773/csp/sys/%25CSP.Portal.Home.zen). Select namespace **SC**, open Analytics, then select **Holiday Rush → Monday receiving** in the User Portal. For the inventory route, grant the intended SCO reader the installer-created role **RushWarehouseReader** alongside normal namespace read access. The Business KPI routes use the platform's existing analytics authorization.
 
+## Who should Sam call first?
+
+A late delivery may already be on the shelf. On December 11, calling the supplier with the worst delivery rate would reach just three of the 32 orders still short. Calling the two suppliers with eight shortages each covers half the backlog.
+
+[![Streamlit showing the supplier queue from three live IRIS BI pivots](verification/receiving.png)](verification/receiving.png)
+
+This implements [InterSystems Community Opportunity DPI-I-710](https://ideas.intersystems.com/ideas/DPI-I-710) for the Monday receiving dashboard. The [Streamlit client](bi/receiving.py) starts a local IRIS session through Docker. [Rush.ReceivingBI](src/Rush/ReceivingBI.cls) runs all three saved pivots from [Monday receiving](src/Rush/WarehouseDashboard.cls) through `%DeepSee.Utils.%GetMDXFromPivot` and runs a fourth MDX query crossing vendor and order outcome. [The client](bi/cube.py) checks both margins of the cross-tab against the original pivots before showing a ranking. Its weather panel uses the observation's own UTC timestamp.
+
+After the install above, use a local Docker account with access to the contest container. Run these commands from the repository root with Python 3.12.
+
+```sh
+python3.12 -m venv /tmp/rush-bi-env
+/tmp/rush-bi-env/bin/python -m pip install -r bi/requirements.txt
+export IRIS_CONTAINER=$(docker compose ps -q sco)
+test -n "$IRIS_CONTAINER" && /tmp/rush-bi-env/bin/streamlit run bi/receiving.py --server.address 127.0.0.1 --browser.gatherUsageStats false
+```
+
+1. Open the local URL printed by Streamlit. Look for **Live IRIS BI · SC**. Choose **Refresh pivots** to rerun the saved analyses against the current cubes. A failed refresh removes the ranking.
+2. In **Open shortages**, inspect Cocoa Ridge Chocolatiers. It has eight incomplete orders and 23 completed late. Harvest Hollow Nut Co. also has eight incomplete orders. Cocoa Ridge comes first because its delivery rate is lower.
+3. Choose **Lowest on-time rate**. Prairie Crunch Snacks now comes first. Its 85 late but complete orders explain much of the gap. Ask about the cause of the delays separately from the three outstanding orders.
+
+To review without Docker, install the same Python dependency and run `env -u IRIS_CONTAINER /tmp/rush-bi-env/bin/streamlit run bi/receiving.py --server.address 127.0.0.1 --browser.gatherUsageStats false`. This mode displays **Recorded IRIS BI run** and uses [a capture from the official SCO container](verification/receiving-bi.json). The recorded weather value comes from the offline installation example. Stop Streamlit with Ctrl-C. Run `python3 tests/test_receiving.py` to compare all six suppliers with [the independent calculation](verification/reference-20261211.json).
+
 ## A Monday morning in receiving
 
-Start with **Supplier delivery reliability** on the dashboard. Prairie Crunch Snacks supplied every line on time for 111 of 199 due orders, or 55.78%. Ribbon & Box Packaging did so for 197 of 206, or 95.63%. Contact Prairie Crunch first about incomplete receipts. Across the warehouse, the snapshot contains 1,006 orders delivered on time in full, 229 completed late and 32 still short. Only delivered quantities count, and a partial delivery cannot cancel a shortage on another line.
+Start with **Supplier delivery reliability** on the dashboard. Prairie Crunch Snacks supplied every line on time for 111 of 199 due orders, or 55.78%. Ribbon & Box Packaging did so for 197 of 206, or 95.63%. Review late deliveries with Prairie Crunch. For missing stock, start with Cocoa Ridge and Harvest Hollow. Across the warehouse, the snapshot contains 1,006 orders delivered on time in full, 229 completed late and 32 still short. Only delivered quantities count, and a partial delivery cannot cancel a shortage on another line.
 
 For a pick request, send an authenticated GET to `/api/SC/holiday-rush/lots/PART001?asOf=2026-12-11`. The default site is `LOC-WARE-001`. The API returns the earliest positive-quantity lot whose expiry is after the entire three-week shipping window, with a stable lot-ID tie break. No available lot produces a JSON null. An invalid date returns HTTP 400. Sixteen of the 24 catalog products have a safe pick on December 11.
 
@@ -153,7 +176,7 @@ The installer was also run end to end in a fresh official container on ARM64. Al
 | Docker Container Usage | [Compose configuration](compose.yaml), [installation commands](#run-on-a-local-contest-instance) and [warehouse task](#which-pickups-can-leave-today). | + |
 | IPM Package Deployment | | |
 | Online Demo | | |
-| Implement an InterSystems Community Idea | | |
+| Implement an InterSystems Community Idea | [DPI-I-710 · Run IRIS BI from Streamlit](https://ideas.intersystems.com/ideas/DPI-I-710). Sam can switch between missing deliveries and late arrivals. [Try it](#who-should-sam-call-first) · [Native pivot execution](src/Rush/ReceivingBI.cls) · [Streamlit](bi/receiving.py) · [Live result](verification/receiving.png) | + |
 | Find a Bug in Supply Chain Orchestrator | | |
 | Complete the Survey | | |
 | First Article on Developer Community | | |
