@@ -1,7 +1,7 @@
 {
-  "verifiedAt": "2026-12-13T08:37:53+00:00",
-  "demo": "https://rawcdn.githack.com/renaesop/crunchco-holiday-rush/44cf135ffc0b126d456a0f7211fd4b86cfd71216/demo/index.html",
-  "sha256": "13280bf877db7702eff87d4521d4d953cb18ac602d9fc4487f962837abd90269",
+  "verifiedAt": "2026-12-13T10:10:39+00:00",
+  "demo": "https://rawcdn.githack.com/renaesop/crunchco-holiday-rush/1985deb8296fb5a3c1321600d893efc9b6cde785/demo/index.html",
+  "sha256": "ff89e6786178ef79b3bdd0a1994558bb4290bcd94fdfc07872d2950c9e2ae45b",
   "organizerCommit": "90f15b90705043aab2cd79092db925acc3604a62",
   "SCOExportSHA256": "51d90951168a2899eb07c701c23a84b51c305cbcf82b5cb10d5b8a2faa0e41fb",
   "browser": "Chromium, fresh contexts, public URL, no credentials",
@@ -33,7 +33,44 @@
     "Shipment lookup, filtering, order drill-down and reset",
     "No-deferral delivery estimates at every supported pack quantity, including per-component capacity, original bookings, additional order IDs, basket counts and cents",
     "Keyboard controls, visibility, reset and on-hand pick lists with the forecast at maximum",
-    "Minimum deferrals to reach the proposed order count, protected decisions, order IDs, all component budgets and optimal basket and cent totals by independent enumeration for 21 short deliveries"
+    "Minimum deferrals to reach the proposed order count, protected decisions, order IDs, all component budgets and optimal basket and cent totals by independent enumeration for 21 short deliveries",
+    "Each supplier and every line of all 32 short purchase orders against the checked SCO export",
+    "First eligible lot across all 24 products for Dec 10 and Dec 11, all individual exclusion reasons and a manual hold",
+    "Open, keep and close decisions for all six readings from the isolated SCO integration test. No live issue writes."
   ],
-  "reproduce": "python3 tests/check_demo.py \"$RUSH_DATASET\" --url https://rawcdn.githack.com/renaesop/crunchco-holiday-rush/44cf135ffc0b126d456a0f7211fd4b86cfd71216/demo/index.html"
+  "reproduce": "python3 tests/check_demo.py \"$RUSH_DATASET\" --url https://rawcdn.githack.com/renaesop/crunchco-holiday-rush/1985deb8296fb5a3c1321600d893efc9b6cde785/demo/index.html",
+  "warehouseChecksByViewportWidth": {
+    "1366": {
+      "suppliers": 6,
+      "openOrders": 32,
+      "missingLines": 63,
+      "productDatePairs": 48,
+      "lotClassifications": 240,
+      "holdChecked": true,
+      "issueStates": 6,
+      "errors": []
+    },
+    "390": {
+      "suppliers": 6,
+      "openOrders": 32,
+      "missingLines": 63,
+      "productDatePairs": 48,
+      "lotClassifications": 240,
+      "holdChecked": true,
+      "issueStates": 6,
+      "errors": []
+    },
+    "320": {
+      "suppliers": 6,
+      "openOrders": 32,
+      "missingLines": 63,
+      "productDatePairs": 48,
+      "lotClassifications": 240,
+      "holdChecked": true,
+      "issueStates": 6,
+      "errors": []
+    }
+  },
+  "inventorySHA256": "18791bc28acfb60d9817953a66834a31b1417be0d794702c0a09ca5274315104",
+  "reproduceWarehouse": "python3 tests/check_warehouse.py \"$RUSH_DATASET\" --url https://rawcdn.githack.com/renaesop/crunchco-holiday-rush/1985deb8296fb5a3c1321600d893efc9b6cde785/demo/index.html"
 }
