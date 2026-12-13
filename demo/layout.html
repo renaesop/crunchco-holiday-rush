@@ -51,7 +51,17 @@ summary{font-weight:650;font-size:14px;margin-top:14px}
 .shipment,.lot{display:grid;gap:3px;padding:12px 0;border-top:1px solid #d6c6ac;font-size:14px}
 .shipment:first-child{margin-top:10px}
 code{font-size:12px;overflow-wrap:anywhere}
-.tablecard{margin-top:17px}
+.tablecard,#arrival{margin-top:17px}
+#arrival{background:#e6f2eb;border-color:#c8dfd1;color:var(--pine)}
+.forecast{display:grid;grid-template-columns:minmax(240px,2fr) 3fr;align-items:center;gap:12px 5%}
+.forecast label{font-size:14px;display:block}
+#packs{display:block;width:100%;padding:0;margin:0;background:transparent;cursor:pointer;accent-color:var(--pine)}
+#quantity{font-size:15px}
+#projected{font-size:clamp(17px,2vw,23px);font-weight:700;letter-spacing:-.025em}
+#change{font-size:14px;margin-top:4px}
+#arrival p.hint{margin:5px 0 0;color:#39564c}
+#included{font:13px/1.7 ui-monospace,monospace;margin-top:6px;overflow-wrap:anywhere}
+@media(max-width:760px){.forecast{grid-template-columns:1fr;gap:4px}}
 #bar{display:flex;gap:3px;height:10px;margin:16px 0 12px;border-radius:4px;overflow:hidden}
 .Defer{--key:#cc5931}.Add{--key:#0e9269}.Keep{--key:#34629b}.Wait{--key:#b5c1bc}
 #bar span,.filter:not(.All,.Changes)::before{background:var(--key)}
@@ -96,7 +106,7 @@ dialog::backdrop{background:#0b211e95}
  .metric{display:grid;grid-template-columns:1fr auto;align-items:center}#results strong{font-size:25px}
  .metric em{grid-column:1/-1;text-align:right;font-size:12px}
  .pair{grid-template-columns:1fr}th,td{padding:7px 9px}.filter{padding:6px 8px}
- .tablecard{margin-top:12px}.hint{font-size:12px}.line{gap:7px}#search{flex:1}
+ .tablecard,#arrival{margin-top:12px}.hint{font-size:12px}.line{gap:7px}#search{flex:1}
  .downloads button{font-size:12px}.next h2{font-size:22px}.next .line{font-size:13px}
 }
 </style>
@@ -128,6 +138,18 @@ CrunchCo<span>Dispatch planner</span></div>
 <p>Both shipments missed their estimated arrival. Confirm receipt and shelf life before assigning these packs.</p></details>
 </section>
 </div>
+<section class="card" id="arrival" aria-labelledby="arrival-title" hidden>
+<div class="forecast">
+<div>
+<div class="line"><small id="arrival-title">What if a delivery arrives?</small><b id="quantity"></b></div>
+<label for="packs">Extra usable candy cane packs</label>
+<input type="range" id="packs" min="0" step="1" value="0" aria-describedby="forecast-note">
+</div>
+<div role="status" aria-atomic="true"><div id="projected"></div><p id="change"></p></div>
+</div>
+<p class="hint" id="forecast-note">One pack per added order, earliest ship date first. This estimate leaves the order table and pick lists on current stock.</p>
+<details id="added-list"><summary>Which orders could we add?</summary><div id="included"></div></details>
+</section>
 <section class="card tablecard">
 <div class="line"><h2>Order review</h2><span id="showing"></span></div>
 <p class="hint">Defer loses coverage. Add gains it. Keep is covered by both plans. Wait is covered by neither. Select an order ID to compare lots.</p>

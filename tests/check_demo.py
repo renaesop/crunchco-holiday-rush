@@ -15,6 +15,41 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import reserve
 
 
+def check_arrival(page, orders, base, proposal, capacity):
+    """Check every slider position against the CSV orders, including each component."""
+    extra = [o for o in orders if o in proposal and o not in base]
+    if not extra:
+        assert page.locator("#arrival").is_hidden()
+        return 0
+    slider = page.locator("#packs")
+    assert slider.is_visible()
+    assert slider.input_value() == str(len(proposal) - len(base))
+    assert int(slider.get_attribute("max")) == len(extra)
+    assert all(o.needs["PART001"] == 1 for o in extra)
+    page.locator("#added-list summary").click()
+    slider.press("Home")
+    for n in range(len(extra) + 1):
+        if n:
+            slider.press("ArrowRight")
+        assert slider.input_value() == str(n)
+        selected = base + extra[:n]
+        for part, stock in capacity.items():
+            used = sum(o.needs.get(part, 0) for o in selected)
+            if part == "PART001":
+                assert used == stock + n
+            else:
+                assert used <= stock
+        total, baskets, cents = reserve.totals(selected)
+        assert page.locator("#projected").inner_text() == (
+            f"{total} orders · {baskets} baskets · ${cents/100:,.2f}")
+        assert f"Keep all {len(base)} original bookings." in page.locator("#change").inner_text()
+        assert page.locator("#included").inner_text() == (
+            " · ".join(o.uid[:8] for o in extra[:n]) or "No additions at this quantity.")
+    # Leave the maximum forecast selected while verifying both live-stock CSVs.
+    assert page.evaluate("document.body.scrollWidth <= innerWidth")
+    return len(extra) + 1
+
+
 def check(page, data, url, mobile):
     failures = []
     page.on("pageerror", lambda err: failures.append(str(err)))
@@ -46,7 +81,7 @@ def check(page, data, url, mobile):
     days = [14, 15, 16]
     holds = [""] + [lot[1] for lot in lots["PART001"]]
     weights = json.loads(reserve.POLICY.read_text())
-    plans = draws = downloads = 0
+    plans = draws = downloads = forecasts = 0
     for day in days:
         page.select_option("#day", str(day))
         for hold in holds:
@@ -58,6 +93,7 @@ def check(page, data, url, mobile):
             gaps = {part: max(0, sum(o.needs.get(part, 0) for o in union) - n)
                     for part, n in capacity.items()}
             assert all(v == 0 or k == 'PART001' for k, v in gaps.items())
+            forecasts += check_arrival(page, orders, base, proposal, capacity)
             state = page.evaluate("""() => ({
                 gap: state.gap, base: state.basePicks, proposal: state.proposalPicks,
                 labels: orders.map(o=>[o.id,state.label(o)])
@@ -80,8 +116,12 @@ def check(page, data, url, mobile):
                     downloads += 1
     page.locator("#reset").click()
     assert page.locator("#results strong").all_text_contents() == ["89", "182", "$9,058.18"]
+    assert page.locator("#packs").input_value() == "7"
+    assert page.locator("#projected").inner_text() == "89 orders · 179 baskets · $8,923.21"
+    assert not page.locator("#added-list").evaluate("el => el.open")
     assert not failures, failures
-    return dict(scenarios=plans//2, plans=plans, allocations=draws, downloads=downloads, errors=failures)
+    return dict(scenarios=plans//2, forecasts=forecasts, plans=plans, allocations=draws,
+                downloads=downloads, errors=failures)
 
 
 if __name__ == "__main__":

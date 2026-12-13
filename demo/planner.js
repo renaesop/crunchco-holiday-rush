@@ -114,6 +114,40 @@ function list() {
   $("scroll").scrollTop = 0;
   for (const b of $("filters").children) b.setAttribute("aria-pressed", String(b.dataset.action === active));
 }
+// A delivery can protect all original bookings without inventing a pickable lot.
+// Only show the one-pack-per-order calculation when the union supports it.
+function previewArrival(plan) {
+  const extra = orders.filter(o => plan.label(o) === "Add");
+  const demand = need(plan.base.concat(extra));
+  const supported = extra.length > 0 && extra.length === plan.gap &&
+    extra.every(o => o.needs.PART001 === 1) &&
+    Object.keys(plan.stock).every(p => p === "PART001" || demand[p] <= plan.stock[p]);
+  const input = $("packs");
+  $("arrival").hidden = !supported;
+  $("added-list").open = false;
+  input.oninput = null;
+  if (!supported) return;
+  // The default asks how to match the proposed order count with no deferrals.
+  const match = plan.proposal.length - plan.base.length;
+  input.max = extra.length;
+  input.value = match;
+  input.oninput = () => {
+    const n = input.valueAsNumber;
+    const added = extra.slice(0, n);
+    const [total, baskets, cents] = stats(plan.base.concat(added));
+    $("quantity").textContent = n+" / "+extra.length;
+    $("projected").textContent = total+" orders · "+baskets+" baskets · "+money(cents);
+    const diff = n - match;
+    const comparison = diff === 0 ? "Matches the OpenEvolve order count." :
+      Math.abs(diff)+(Math.abs(diff) === 1 ? " order " : " orders ")+
+      (diff < 0 ? "fewer" : "more")+" than OpenEvolve.";
+    $("change").textContent = "Keep all "+plan.base.length+" original bookings. "+comparison;
+    $("included").textContent = n ? added.map(o => short(o.id)).join(" · ") :
+      "No additions at this quantity.";
+  };
+  input.oninput();
+}
+
 function render() {
   state = plan(+$("day").value, $("lot").value);
   for (const key of ["base", "proposal"]) state[key+"Picks"] = picks(state[key], state.held);
@@ -131,6 +165,7 @@ function render() {
     " orders due through Dec " + state.day + " fit in both plans. " +
     (lost ? "Contact the affected stores before switching." : "No safe improvement with the current policy.");
   $("stock").textContent = state.stock.PART001+" eligible packs";
+  previewArrival(state);
   $("gap").textContent = state.gap ? "Find "+state.gap+" more packs" : "No extra packs for a swap";
   $("reason").textContent = state.gap ?
     "To cover both sets of bookings, confirm delivery of extra candy canes. Call "+calls[0].supplier+" first." :
