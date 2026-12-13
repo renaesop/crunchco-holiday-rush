@@ -1,0 +1,48 @@
+{
+  "image": "containers.intersystems.com/intersystems/supplychainorchestrator-community:2026.1-1.7.3",
+  "architecture": "arm64",
+  "ipm": "0.10.11",
+  "installerSHA256": "dd992e92e0958c5cbcb304d7cb73abece561a1b35e76bf1e83746e5fdc070908",
+  "namespace": "SC",
+  "module": "crunchco-lots",
+  "version": "1.0.0",
+  "archiveSHA256": "0b178d2bd7d5672cd0b7c7a875787704a3862b6a032efcecdc2fb0cfecdf522b",
+  "inventorySHA256": "18791bc28acfb60d9817953a66834a31b1417be0d794702c0a09ca5274315104",
+  "freshContainer": true,
+  "classBefore": false,
+  "classAfter": true,
+  "lots": 120,
+  "snapshotProducts": 24,
+  "snapshotPickable": 16,
+  "distinctQueries": 242,
+  "matched": 242,
+  "missingSiteAndProductChecked": true,
+  "remainingDaysTestedPerLot": [
+    21,
+    22
+  ],
+  "boundary": [
+    {
+      "product": "PART004",
+      "site": "LOC-WARE-001",
+      "asOf": "2026-12-10",
+      "excludeThrough": "2026-12-31",
+      "lot": {
+        "id": "d205327a-20e4-4eb7-a7a7-1fb601614e7a",
+        "quantity": 70,
+        "expires": "2027-01-01 11:05:00"
+      }
+    },
+    {
+      "product": "PART004",
+      "site": "LOC-WARE-001",
+      "asOf": "2026-12-11",
+      "excludeThrough": "2027-01-01",
+      "lot": {
+        "id": "7c6c1fec-05e8-4c04-864c-c1be8d6d942e",
+        "quantity": 93,
+        "expires": "2027-01-04 16:46:00"
+      }
+    }
+  ]
+}

@@ -209,6 +209,52 @@ At 08:30, H-101 uses 40 of the 70 safe candy cane packs. At 09:00, H-102 needs 3
 
 The reference run packs **149 baskets** and holds **16**. To try a smaller order, change H-102 in a local copy of the CSV to 15 baskets and copy it into the running container with `docker cp scripts/pickups.csv "$IRIS_CONTAINER:/tmp/holiday-rush/scripts/pickups.csv"`. Run the planner again. H-102 now clears, but consumes the remaining 30 packs. H-103 and H-104 must wait, so the new plan packs only 140 baskets.
 
+## Install the lot picker with IPM
+
+Use the [crunchco-lots 1.0.0 archive](ipm/crunchco-lots-1.0.0.tgz) for the read-only part of the inventory API. It contains [Rush.Lots](src/Rush/Lots.cls), its IPM manifest and the MIT license. It needs the SCO inventory tables in **SC**. It does not import records, open a web route or start a production. Choose a separate instance from the full application above, which already includes this class.
+
+On an SCO container with IPM enabled in SC, set `IRIS_CONTAINER` to its container name. From the repository root, run:
+
+```sh
+docker cp ipm/crunchco-lots-1.0.0.tgz "$IRIS_CONTAINER:/tmp/crunchco-lots-1.0.0.tgz"
+docker exec -i "$IRIS_CONTAINER" iris session IRIS -U SC <<'IRIS'
+zpm "load /tmp/crunchco-lots-1.0.0.tgz"
+zpm "list"
+write ##class(Rush.Lots).Next("PART004","LOC-WARE-001",$zdateh("2026-12-11",3)).%ToJSON(),!
+halt
+IRIS
+```
+
+Look for `Activate SUCCESS` and `crunchco-lots 1.0.0`. An empty warehouse returns `"lot":null`. With the contest inventory, the result changes when the same batch crosses the three-week cutoff:
+
+| Ship date | Exclude through | First eligible expiry | Units |
+| --- | --- | --- | ---: |
+| Dec 10 | Dec 31 | Jan 1 | 70 |
+| Dec 11 | Jan 1 | Jan 4 | 93 |
+
+A packer needs more than 21 calendar days remaining. Even a lot expiring at 11:05 on day 21 stays out. The API breaks ties by lot ID. This is the policy used by this application.
+
+### Reproduce from a clean image
+
+With Python 3, curl, Git and Docker, run these commands from the repository root. The [verifier](tests/check_ipm.py) starts a temporary container with networking disabled and no published ports. It checks the pinned installer and inventory hashes, installs IPM 0.10.11 in `%SYS`, maps it to `SC`, then loads the published archive into SC. It checks that the class appeared, imports the contest data and compares the responses with the CSV rows. It stops and removes its container on exit.
+
+```sh
+(
+  set -eu
+  work=$(mktemp -d)
+  trap 'rm -rf "$work"' EXIT
+  git clone -q --no-checkout https://github.com/isc-chlangle/sc-developer-contest-setup.git "$work/setup"
+  git -C "$work/setup" checkout -q --detach 90f15b90705043aab2cd79092db925acc3604a62
+  curl -fsSL https://pm.community.intersystems.com/packages/zpm/0.10.11/installer -o "$work/ipm.xml"
+  docker pull containers.intersystems.com/intersystems/supplychainorchestrator-community:2026.1-1.7.3
+  python3 tests/check_ipm.py "$work/setup/dataset" "$work/ipm.xml"
+)
+```
+
+[The recorded run](verification/ipm.json) matched all 242 distinct requests. It checked all 24 products on December 11, tested 21 and 22 days before each of the 120 expiry timestamps, and covered a missing site and product. Repeated inputs count once.
+
+To rebuild, copy [module.xml](module.xml), `LICENSE` and `src/Rush/Lots.cls` to `/tmp/crunchco` with their relative paths intact. In a fresh IPM-enabled SC namespace run `zpm "load /tmp/crunchco"` then `zpm "package crunchco-lots -path /tmp/dist/crunchco-lots-1.0.0"`. IPM adds the `.tgz` extension. The installation above uses the archive directly and requires no registry account.
+
 ## Verification
 
 The [native HTTP report](verification/native-http.json) records a test of all 24 catalog products, the six supplier KPI numerators and denominators, the invalid-date response, and the weather KPI. The [alert replay](verification/alerts.json) exercised two high-humidity episodes, recovery, and duplicate delivery under a rolled-back transaction. The [independent reference](verification/reference-20261211.json) calculates expected values directly from the organizer's CSVs. To recompute it, run `python3 scripts/reference.py /tmp/holiday-sco-case/dataset`.
@@ -225,7 +271,7 @@ The installer was also run end to end in a fresh official container on ARM64. Al
 | Business Intelligence Visualization | [Tableau workbook](bi/tableau/Receiving.twbx) with a Hyper extract of [SCO purchase lines](scripts/backlog.py). Filter by supplier and urgency to trace the overdue candy shipment. [Steps](#decide-in-tableau) · [Checks](verification/tableau.json) | + |
 | Embedded Python | [Order loader](scripts/refresh_iris.py) computes 1,267 due orders using native SCO data. [Reservations](scripts/wave.py) and [dispatch](scripts/dispatch.py) query live lots in SC. | + |
 | Docker Container Usage | [Compose configuration](compose.yaml), [installation commands](#run-on-a-local-contest-instance) and [warehouse task](#which-pickups-can-leave-today). | + |
-| IPM Package Deployment | | |
+| IPM Package Deployment | [IPM archive on GitHub](ipm/crunchco-lots-1.0.0.tgz) for the SCO lot picker · [Install with zpm load](#install-the-lot-picker-with-ipm) · [242 CSV checks](verification/ipm.json). Distributed directly from this repository. | + |
 | Online Demo | [Dispatch planner](https://rawcdn.githack.com/renaesop/crunchco-holiday-rush/317b0b4b9c0c276e9257cee617cec8d0ef1e1353/demo/index.html) · No login. Change the priority date or put a lot on hold. [Walkthrough](#try-a-stock-decision-in-the-browser) · [Browser checks](verification/demo.json) | + |
 | Implement an InterSystems Community Idea | [DPI-I-710 · Run IRIS BI from Streamlit](https://ideas.intersystems.com/ideas/DPI-I-710). Sam can switch between missing deliveries and late arrivals. [Try it](#who-should-sam-call-first) · [Native pivot execution](src/Rush/ReceivingBI.cls) · [Streamlit](bi/receiving.py) · [Live result](verification/receiving.png) | + |
 | Find a Bug in Supply Chain Orchestrator | | |

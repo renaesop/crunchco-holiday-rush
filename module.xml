@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Export generator="IRIS" version="26">
+  <Document name="crunchco-lots.ZPM">
+    <Module>
+      <Name>crunchco-lots</Name>
+      <Version>1.0.0</Version>
+      <Description>Pick the earliest eligible lot at an SCO warehouse, excluding the next three weeks of expiry dates.</Description>
+      <Packaging>module</Packaging>
+      <SourcesRoot>src</SourcesRoot>
+      <Resource Name="Rush.Lots.CLS" />
+      <SystemRequirements Version="&gt;=2026.1" />
+    </Module>
+  </Document>
+</Export>
