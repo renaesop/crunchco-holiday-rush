@@ -1,0 +1,30 @@
+{
+  "sha256": "d0d0a4573abf3bfe457ca578a977cfac01594f8db7cfba14b3dc6493de15599d",
+  "schemaVerified": true,
+  "sourceCompared": true,
+  "worksheets": [
+    "Candy cane calls",
+    "Open orders",
+    "Shipment detail"
+  ],
+  "shortLines": 63,
+  "distinctOrders": 32,
+  "supplierPriorityGroups": 11,
+  "candyCaneOrders": [
+    [
+      "1. Past due",
+      "Cocoa Ridge Chocolatiers",
+      "2f68421d",
+      "d9882c88",
+      440
+    ],
+    [
+      "2. Due today",
+      "Harvest Hollow Nut Co.",
+      "01ac1c54",
+      "cbe56f78",
+      210
+    ]
+  ],
+  "desktopRenderVerified": false
+}

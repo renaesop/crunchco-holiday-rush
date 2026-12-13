@@ -76,6 +76,18 @@ To review without Docker, install the same Python dependency and run `env -u IRI
 
 Sam needs **14 more usable packs of candy canes** to protect all the original reservations and accept the extra orders found by [OpenEvolve](#can-we-cover-more-christmas-orders). The two outstanding purchases look promising. Both have already missed their shipment ETA, even though one purchase order is still due today.
 
+### Decide in Tableau
+
+[Download the Tableau workbook](https://raw.githubusercontent.com/renaesop/crunchco-holiday-rush/main/bi/tableau/Receiving.twbx) and open it with Tableau Desktop 2026.1 or newer. It includes a local Hyper snapshot of the 63 incomplete purchase lines in the [SCO export](scripts/backlog.py). No warehouse credentials are needed.
+
+1. On **Candy cane calls**, select **1. Past due** in Priority. Ask Cocoa Ridge to trace shipment `d9882c88` with CAR002. All 440 packs on this line are outstanding. Confirm at least 14 usable packs before adding orders.
+2. Switch to **2. Due today**. Harvest Hollow has 210 packs outstanding on purchase order `01ac1c54`. Both shipments missed their Dec 8 arrival estimate. Keep them out of available stock until received.
+3. On **Open orders**, compare suppliers by incomplete purchase orders. One flag per purchase order prevents double counting. Only supplier and priority can filter that chart because both are constant on each order. On **Shipment detail**, filter by component before comparing short quantities. Packs and cartons have different units.
+
+[Build and check the workbook](bi/tableau/README.md) · [Hyper query results](verification/tableau.json). The workbook passed XML schema checks, Document API readback and Hyper data checks. Visual rendering in Tableau Desktop remains unverified.
+
+### Optional Rill view
+
 [![Rill Explore filtered to the missing component, showing both suppliers, PO references and expected dates](verification/backlog.png)](verification/backlog.png)
 
 After the SCO install, use [Rill Developer](https://docs.rilldata.com/developers/get-started/quickstart) locally. Tested with v0.93.5. Run on a trusted workstation with access to the local Docker instance. The refresh reads the SC namespace and writes an ignored extract. It needs no Rill Cloud project.
@@ -210,7 +222,7 @@ The installer was also run end to end in a fresh official container on ARM64. Al
 | Bonus Title | Proof | Added |
 | --- | --- | --- |
 | Build Your Own Dataset | [Original pickup orders](scripts/pickups.csv) feed the [dispatch planner](scripts/dispatch.py). [Reproduce the seven decisions](#which-pickups-can-leave-today). | + |
-| Business Intelligence Visualization | [Interactive Rill Explore](bi/rill/dashboards/dispatch.yaml) connects the [SCO extract](scripts/backlog.py) to a supplier and PO decision. [Reproduce the filters](#which-shipment-needs-a-call) · [Screenshot](verification/backlog.png) · [Checks](verification/backlog.json) | + |
+| Business Intelligence Visualization | [Tableau workbook](bi/tableau/Receiving.twbx) with a Hyper extract of [SCO purchase lines](scripts/backlog.py). Filter by supplier and urgency to trace the overdue candy shipment. [Steps](#decide-in-tableau) · [Checks](verification/tableau.json) | + |
 | Embedded Python | [Order loader](scripts/refresh_iris.py) computes 1,267 due orders using native SCO data. [Reservations](scripts/wave.py) and [dispatch](scripts/dispatch.py) query live lots in SC. | + |
 | Docker Container Usage | [Compose configuration](compose.yaml), [installation commands](#run-on-a-local-contest-instance) and [warehouse task](#which-pickups-can-leave-today). | + |
 | IPM Package Deployment | | |
