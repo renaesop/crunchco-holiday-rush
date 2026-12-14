@@ -1,7 +1,7 @@
 {
-  "verifiedAt": "2026-12-13T22:00:23+00:00",
-  "demo": "https://rawcdn.githack.com/renaesop/crunchco-holiday-rush/730f77d7bc4d13aee3dda97dd2c53d4c663aaba3/demo/index.html",
-  "sha256": "1c6eb214710fff0021596883d2de4d84f59a6f6bef72e8f6782527083feb9d0c",
+  "verifiedAt": "2026-12-14T00:54:20+00:00",
+  "demo": "https://rawcdn.githack.com/renaesop/crunchco-holiday-rush/1e6ef87b61aa84d0f8d9056c8ee07256bcf03514/demo/index.html",
+  "sha256": "7063c3d096f1eeb6f22230ba6a4eb485d225ff2a4c2babf348a12e3f3304ad86",
   "organizerCommit": "90f15b90705043aab2cd79092db925acc3604a62",
   "SCOExportSHA256": "51d90951168a2899eb07c701c23a84b51c305cbcf82b5cb10d5b8a2faa0e41fb",
   "browser": "Chromium, fresh contexts, public URL, no credentials",
@@ -15,7 +15,7 @@
       "downloads": 4,
       "scheduledAllocations": 28997,
       "scheduledDownloads": 4,
-      "handoffDownloads": 32,
+      "handoffDownloads": 36,
       "handoffAllocations": 10026,
       "errors": []
     },
@@ -28,7 +28,7 @@
       "downloads": 4,
       "scheduledAllocations": 28997,
       "scheduledDownloads": 4,
-      "handoffDownloads": 32,
+      "handoffDownloads": 36,
       "handoffAllocations": 10026,
       "errors": []
     }
@@ -51,9 +51,12 @@
     "With the delivery estimate at its maximum, reconstruct ship-date picks from current stock alone for both handoff choices. Compare all 32 new CSV files per viewport across eight eligible scenarios.",
     "Compare all shelf-life totals against productInventory.csv with and without a held lot. Read back each forward-date export and two held-lot exports. Check the three Monday replacement lookups.",
     "Read all five receiving downloads. Check every purchase order once, each missing line and its quantity, the shipment ID, carrier and next action against the original carrier and shipment files and the verified SCO extract.",
-    "For each cookie lot needed through the priority date, independently recompute daily earliest-expiry allocations without that lot. Compare the before and after lot IDs, quantities, first uncovered order and every shortfall with the CSV. Check 24 planner settings on desktop and six at each mobile width."
+    "For each cookie lot needed through the priority date, independently recompute daily earliest-expiry allocations without that lot. Compare the before and after lot IDs, quantities, first uncovered order and every shortfall with the CSV. Check 24 planner settings on desktop and six at each mobile width.",
+    "Customer subsets independently enumerated for every short delivery. All 21 cases attain the customer lower bound either directly or with the displayed swap.",
+    "Toggle the two-pack forecast on and off. Verify priorities, customer IDs, names, 89 orders, 3 deferrals, all component budgets, basket count and value against the original input files.",
+    "Read both on-hand customer and pick CSVs in both strategies with the forecast switch active. Assert that all four are identical to the original rows."
   ],
-  "reproduce": "python3 tests/check_demo.py \"$RUSH_DATASET\" --url https://rawcdn.githack.com/renaesop/crunchco-holiday-rush/730f77d7bc4d13aee3dda97dd2c53d4c663aaba3/demo/index.html",
+  "reproduce": "python3 tests/check_demo.py \"$RUSH_DATASET\" --url https://rawcdn.githack.com/renaesop/crunchco-holiday-rush/1e6ef87b61aa84d0f8d9056c8ee07256bcf03514/demo/index.html",
   "warehouseChecksByViewportWidth": {
     "1366": {
       "suppliers": 6,
@@ -156,7 +159,7 @@
     }
   },
   "inventorySHA256": "18791bc28acfb60d9817953a66834a31b1417be0d794702c0a09ca5274315104",
-  "reproduceWarehouse": "python3 tests/check_warehouse.py \"$RUSH_DATASET\" --url https://rawcdn.githack.com/renaesop/crunchco-holiday-rush/730f77d7bc4d13aee3dda97dd2c53d4c663aaba3/demo/index.html",
+  "reproduceWarehouse": "python3 tests/check_warehouse.py \"$RUSH_DATASET\" --url https://rawcdn.githack.com/renaesop/crunchco-holiday-rush/1e6ef87b61aa84d0f8d9056c8ee07256bcf03514/demo/index.html",
   "shipDateReview": {
     "priorityThrough": "2026-12-14",
     "heldLot": null,
@@ -413,5 +416,32 @@
     "horizon": "2026-12-24",
     "scope": "Each scenario withholds one lot independently. No orders, stock or issues are modified."
   },
-  "reproduceInspections": "python3 tests/check_inspections.py \"$RUSH_DATASET\" --url https://rawcdn.githack.com/renaesop/crunchco-holiday-rush/730f77d7bc4d13aee3dda97dd2c53d4c663aaba3/demo/index.html"
+  "reproduceInspections": "python3 tests/check_inspections.py \"$RUSH_DATASET\" --url https://rawcdn.githack.com/renaesop/crunchco-holiday-rush/1e6ef87b61aa84d0f8d9056c8ee07256bcf03514/demo/index.html",
+  "twoPackForecast": {
+    "priorityThrough": "2026-12-14",
+    "heldLot": null,
+    "incomingPacks": 2,
+    "requiredOrders": 89,
+    "retained": 79,
+    "new": 10,
+    "deferrals": 3,
+    "consumedPacks": 72,
+    "default": {
+      "customers": 3,
+      "baskets": 182,
+      "cents": 908318
+    },
+    "grouped": {
+      "customers": 2,
+      "baskets": 180,
+      "cents": 901320,
+      "defer": [
+        "76eb37dc",
+        "7061253e",
+        "88baa875"
+      ],
+      "restore": "ba8bcb1f"
+    },
+    "affectsPhysicalPicks": false
+  }
 }
