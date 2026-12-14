@@ -211,14 +211,83 @@ function leastDisruption(plan, incoming) {
     add:winner.rows.filter(o => !plan.base.includes(o))};
 }
 
+const callCount = option => new Set(option.defer.map(o => o.customer)).size;
+const callLabel = n => n === 1 ? "1 customer" : n+" customers";
+
+// All unprotected orders without candy already fit. Each deferral must buy
+// its own replacement (>= 1 pack) before it can increase the order count.
+// Even taking all of a store's useful deferrals cannot beat this bound.
+function callFloor(plan, incoming) {
+  const relief = new Map();
+  for (const o of plan.base) {
+    if (o.day <= plan.day || !(o.needs.PART001 > 1)) continue;
+    relief.set(o.customer, (relief.get(o.customer) || 0) + o.needs.PART001 - 1);
+  }
+  const free = plan.stock.PART001 + incoming - need(plan.base).PART001;
+  let gap = plan.proposal.length - plan.base.length - free, stores = 0;
+  for (const n of [...relief.values()].sort((a,b) => b-a)) {
+    if (gap <= 0) break;
+    gap -= n;
+    stores++;
+  }
+  return gap > 0 ? null : stores;
+}
+
+// Offer an equal-pack swap only if it reaches the customer lower bound.
+// Keep every new order. The single-scarce-part check in leastDisruption
+// guarantees that the rest of the bill of materials still fits.
+function callSwap(plan, option, floor) {
+  if (floor === null || callCount(option) <= floor) return null;
+  let best;
+  for (const keep of option.defer) {
+    for (const delay of plan.base) {
+      if (delay.day <= plan.day || !option.chosen.includes(delay) ||
+          delay.needs.PART001 !== keep.needs.PART001) continue;
+      const defer = option.defer.map(o => o === keep ? delay : o);
+      if (callCount({defer}) !== floor) continue;
+      const baskets = keep.baskets - delay.baskets, cents = keep.cents - delay.cents;
+      if (best && (best.baskets > baskets || (best.baskets === baskets && best.cents >= cents))) continue;
+      best = {defer, add:option.add, chosen:option.chosen.map(o => o === delay ? keep : o),
+              keep, delay, baskets, cents};
+    }
+  }
+  return best;
+}
+
 function showAlternative(plan, n) {
-  const option = leastDisruption(plan, n);
-  const panel = $("minimum");
-  panel.hidden = !option;
-  if (!option) {
+  const standard = leastDisruption(plan, n);
+  const panel = $("minimum"), toggle = $("combine-calls");
+  panel.hidden = !standard;
+  toggle.onclick = null;
+  toggle.setAttribute("aria-pressed", "false");
+  $("swap").hidden = true;
+  if (!standard) {
     panel.open = false;
     return;
   }
+  const floor = callFloor(plan, n);
+  const grouped = callSwap(plan, standard, floor);
+  if (grouped) {
+    $("swap").hidden = false;
+    toggle.textContent = "Group calls by store";
+    $("swap-note").textContent = callLabel(callCount(standard))+" → "+callLabel(floor)+
+      ". Keep "+short(grouped.keep.id)+" for "+data.customers[grouped.keep.customer]+
+      " and defer "+short(grouped.delay.id)+" for "+data.customers[grouped.delay.customer]+
+      ". Coverage changes by "+(grouped.baskets > 0 ? "+" : "")+grouped.baskets+
+      " baskets and "+(grouped.cents > 0 ? "+" : "")+money(grouped.cents)+" in order value.";
+    toggle.onclick = () => {
+      const enabled = toggle.getAttribute("aria-pressed") !== "true";
+      toggle.setAttribute("aria-pressed", String(enabled));
+      showMix(plan, enabled ? grouped : standard, floor);
+    };
+  }
+  showMix(plan, standard, floor);
+}
+
+function showMix(plan, option, floor) {
+  const contacts = callCount(option);
+  $("call-count").textContent = callLabel(contacts)+" to contact"+
+    (contacts === floor ? " · Fewest possible at this order count" : "");
   const [total, baskets, cents] = stats(option.chosen);
   const lost = option.defer.length;
   $("target").textContent = "Reach "+total+" orders with "+lost+(lost === 1 ? " deferral" : " deferrals");
@@ -232,6 +301,7 @@ function showAlternative(plan, n) {
       const row = node("li", "");
       row.append(node("code", short(o.id)), " · Dec "+o.day+" · "+o.needs.PART001+
         (o.needs.PART001 === 1 ? " pack" : " packs"));
+      if (key === "defer") row.append(node("span", data.customers[o.customer], "store"));
       list.append(row);
     }
   }
@@ -245,7 +315,9 @@ function previewArrival(plan) {
   const supported = extra.length > 0 && extra.length === plan.gap &&
     extra.every(o => o.needs.PART001 === 1) &&
     Object.keys(plan.stock).every(p => p === "PART001" || demand[p] <= plan.stock[p]);
-  const input = $("packs");
+  const input = $("packs"), example = $("compare-calls");
+  example.hidden = true;
+  example.onclick = null;
   $("arrival").hidden = !supported;
   $("added-list").open = false;
   $("minimum").open = false;
@@ -253,6 +325,20 @@ function previewArrival(plan) {
   if (!supported) return;
   // The default asks how to match the proposed order count with no deferrals.
   const match = plan.proposal.length - plan.base.length;
+  // Offer the two-pack example only when the active plan has that trade.
+  if (match > 2) {
+    const test = leastDisruption(plan, 2);
+    if (test && callSwap(plan, test, callFloor(plan, 2))) {
+      example.hidden = false;
+      example.onclick = () => {
+        input.value = 2;
+        input.oninput();
+        $("minimum").open = true;
+        $("combine-calls").focus({preventScroll:true});
+        $("minimum").scrollIntoView({block:"start"});
+      };
+    }
+  }
   input.max = extra.length;
   input.value = match;
   input.oninput = () => {

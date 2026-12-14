@@ -78,12 +78,19 @@ code{font-size:12px;overflow-wrap:anywhere}
 #projected{font-size:clamp(17px,2vw,23px);font-weight:700;letter-spacing:-.025em}
 #change{font-size:14px;margin-top:4px}
 #arrival p.hint{margin:5px 0 0;color:#39564c}
+#compare-calls{margin:9px 0 2px;background:var(--pine);color:white}
+#compare-calls:hover{background:#225f53}
 #minimum{margin-top:12px;border-top:1px solid #bbd6c7}
 #minimum summary{font-size:16px}
 #minimum .pair,#mix{margin-top:10px}
 #minimum ul{padding:0;list-style:none;font-size:13px;margin:0}
 #minimum li{padding:3px 0}
 #minimum code{font-weight:600}
+#call-count{font-size:14px;font-weight:650;margin-top:4px}
+#swap{margin-top:12px;border:1px solid #bad6c7;border-radius:9px;padding:12px;background:#f7fbf8}
+#swap-note{font-size:14px;margin-top:7px;overflow-wrap:anywhere}
+#minimum .store{display:block;font-size:13px;color:#39564c}
+#alternate-defer li+li{border-top:1px solid #c9ded3}
 #included{font:13px/1.7 ui-monospace,monospace;margin-top:6px;overflow-wrap:anywhere}
 @media(max-width:760px){.forecast{grid-template-columns:1fr;gap:4px}}
 #bar{display:flex;gap:3px;height:10px;margin:16px 0 12px;border-radius:4px;overflow:hidden}
@@ -254,11 +261,16 @@ CrunchCo<span>Dispatch planner</span></div>
 </div>
 <p class="hint" id="forecast-note">One pack per added order, earliest ship date first. This estimate leaves the order table and pick lists on current stock.</p>
 <p class="hint" id="shortage-hint" hidden>Try fewer packs to see the minimum deferrals needed to match the OpenEvolve order count.</p>
+<button type="button" id="compare-calls" hidden aria-controls="minimum">Compare calls with 2 extra packs</button>
 <details id="added-list"><summary>Which orders could we add?</summary><div id="included"></div></details>
 <details id="minimum" hidden>
 <summary id="target"></summary>
-<p id="mix" role="status"></p>
-<p class="hint"><span id="keep-count"></span> This option keeps protected decisions and minimizes deferrals, breaking ties by baskets, then order value.</p>
+<div role="status" aria-atomic="true"><p id="mix"></p><p id="call-count"></p></div>
+<p class="hint"><span id="keep-count"></span> Keep the priority cutoff fixed. Among plans with the fewest deferrals, the default favors baskets, then order value.</p>
+<div id="swap" hidden>
+<button type="button" id="combine-calls" aria-pressed="false" aria-describedby="swap-note">Group calls by store</button>
+<p id="swap-note"></p>
+</div>
 <div class="pair">
 <div><h3>Bookings to defer</h3><ul id="alternate-defer"></ul></div>
 <div><h3>New orders to fill</h3><ul id="alternate-add"></ul></div>
@@ -612,14 +624,83 @@ function leastDisruption(plan, incoming) {
     add:winner.rows.filter(o => !plan.base.includes(o))};
 }
 
+const callCount = option => new Set(option.defer.map(o => o.customer)).size;
+const callLabel = n => n === 1 ? "1 customer" : n+" customers";
+
+// All unprotected orders without candy already fit. Each deferral must buy
+// its own replacement (>= 1 pack) before it can increase the order count.
+// Even taking all of a store's useful deferrals cannot beat this bound.
+function callFloor(plan, incoming) {
+  const relief = new Map();
+  for (const o of plan.base) {
+    if (o.day <= plan.day || !(o.needs.PART001 > 1)) continue;
+    relief.set(o.customer, (relief.get(o.customer) || 0) + o.needs.PART001 - 1);
+  }
+  const free = plan.stock.PART001 + incoming - need(plan.base).PART001;
+  let gap = plan.proposal.length - plan.base.length - free, stores = 0;
+  for (const n of [...relief.values()].sort((a,b) => b-a)) {
+    if (gap <= 0) break;
+    gap -= n;
+    stores++;
+  }
+  return gap > 0 ? null : stores;
+}
+
+// Offer an equal-pack swap only if it reaches the customer lower bound.
+// Keep every new order. The single-scarce-part check in leastDisruption
+// guarantees that the rest of the bill of materials still fits.
+function callSwap(plan, option, floor) {
+  if (floor === null || callCount(option) <= floor) return null;
+  let best;
+  for (const keep of option.defer) {
+    for (const delay of plan.base) {
+      if (delay.day <= plan.day || !option.chosen.includes(delay) ||
+          delay.needs.PART001 !== keep.needs.PART001) continue;
+      const defer = option.defer.map(o => o === keep ? delay : o);
+      if (callCount({defer}) !== floor) continue;
+      const baskets = keep.baskets - delay.baskets, cents = keep.cents - delay.cents;
+      if (best && (best.baskets > baskets || (best.baskets === baskets && best.cents >= cents))) continue;
+      best = {defer, add:option.add, chosen:option.chosen.map(o => o === delay ? keep : o),
+              keep, delay, baskets, cents};
+    }
+  }
+  return best;
+}
+
 function showAlternative(plan, n) {
-  const option = leastDisruption(plan, n);
-  const panel = $("minimum");
-  panel.hidden = !option;
-  if (!option) {
+  const standard = leastDisruption(plan, n);
+  const panel = $("minimum"), toggle = $("combine-calls");
+  panel.hidden = !standard;
+  toggle.onclick = null;
+  toggle.setAttribute("aria-pressed", "false");
+  $("swap").hidden = true;
+  if (!standard) {
     panel.open = false;
     return;
   }
+  const floor = callFloor(plan, n);
+  const grouped = callSwap(plan, standard, floor);
+  if (grouped) {
+    $("swap").hidden = false;
+    toggle.textContent = "Group calls by store";
+    $("swap-note").textContent = callLabel(callCount(standard))+" → "+callLabel(floor)+
+      ". Keep "+short(grouped.keep.id)+" for "+data.customers[grouped.keep.customer]+
+      " and defer "+short(grouped.delay.id)+" for "+data.customers[grouped.delay.customer]+
+      ". Coverage changes by "+(grouped.baskets > 0 ? "+" : "")+grouped.baskets+
+      " baskets and "+(grouped.cents > 0 ? "+" : "")+money(grouped.cents)+" in order value.";
+    toggle.onclick = () => {
+      const enabled = toggle.getAttribute("aria-pressed") !== "true";
+      toggle.setAttribute("aria-pressed", String(enabled));
+      showMix(plan, enabled ? grouped : standard, floor);
+    };
+  }
+  showMix(plan, standard, floor);
+}
+
+function showMix(plan, option, floor) {
+  const contacts = callCount(option);
+  $("call-count").textContent = callLabel(contacts)+" to contact"+
+    (contacts === floor ? " · Fewest possible at this order count" : "");
   const [total, baskets, cents] = stats(option.chosen);
   const lost = option.defer.length;
   $("target").textContent = "Reach "+total+" orders with "+lost+(lost === 1 ? " deferral" : " deferrals");
@@ -633,6 +714,7 @@ function showAlternative(plan, n) {
       const row = node("li", "");
       row.append(node("code", short(o.id)), " · Dec "+o.day+" · "+o.needs.PART001+
         (o.needs.PART001 === 1 ? " pack" : " packs"));
+      if (key === "defer") row.append(node("span", data.customers[o.customer], "store"));
       list.append(row);
     }
   }
@@ -646,7 +728,9 @@ function previewArrival(plan) {
   const supported = extra.length > 0 && extra.length === plan.gap &&
     extra.every(o => o.needs.PART001 === 1) &&
     Object.keys(plan.stock).every(p => p === "PART001" || demand[p] <= plan.stock[p]);
-  const input = $("packs");
+  const input = $("packs"), example = $("compare-calls");
+  example.hidden = true;
+  example.onclick = null;
   $("arrival").hidden = !supported;
   $("added-list").open = false;
   $("minimum").open = false;
@@ -654,6 +738,20 @@ function previewArrival(plan) {
   if (!supported) return;
   // The default asks how to match the proposed order count with no deferrals.
   const match = plan.proposal.length - plan.base.length;
+  // Offer the two-pack example only when the active plan has that trade.
+  if (match > 2) {
+    const test = leastDisruption(plan, 2);
+    if (test && callSwap(plan, test, callFloor(plan, 2))) {
+      example.hidden = false;
+      example.onclick = () => {
+        input.value = 2;
+        input.oninput();
+        $("minimum").open = true;
+        $("combine-calls").focus({preventScroll:true});
+        $("minimum").scrollIntoView({block:"start"});
+      };
+    }
+  }
   input.max = extra.length;
   input.value = match;
   input.oninput = () => {

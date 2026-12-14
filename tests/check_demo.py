@@ -17,7 +17,21 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import reserve
 
 
-def check_minimum(page, orders, base, proposal, capacity, day, incoming):
+def customer_bound(movable, waiting, incoming, gain, accounts, packs):
+    # Independently bound calls by trying every subset of customers. The
+    # cheapest replacements establish an upper bound on extra order count.
+    # A displayed plan that attains this lower bound certifies optimality.
+    owners, _ = accounts
+    by_store = {}
+    for o in movable:
+        by_store.setdefault(owners[o.uid], []).append(o)
+    assert all(packs(o) >= 1 for o in waiting)
+    return next(k for k in range(len(by_store) + 1)
+                 if any(incoming + sum(packs(o)-1 for key in subset for o in by_store[key]) >= gain
+                        for subset in combinations(by_store, k)))
+
+
+def check_minimum(page, orders, base, proposal, capacity, day, incoming, accounts):
     """Bound the change count by packs, then check the secondary goals by enumeration."""
     panel = page.locator("#minimum")
     gain = len(proposal) - len(base)
@@ -86,11 +100,56 @@ def check_minimum(page, orders, base, proposal, capacity, day, incoming):
         f"Keep {len(base) - minimum} of {len(base)} original bookings and add {len(added)} orders.")
     assert page.locator("#mix").inner_text() == (
         f"{baskets} baskets · ${cents/100:,.2f} · {sum(map(packs, chosen))} packs used")
+
+    floor = customer_bound(movable, waiting, incoming, gain, accounts, packs)
+    owners, names = accounts
+
+    def owner(o):
+        return owners[o.uid]
+
+    def check_contacts(lost):
+        n = len({owner(o) for o in lost})
+        assert n >= floor
+        label = f"{n} customer{'s' if n != 1 else ''} to contact"
+        if n == floor:
+            label += " · Fewest possible at this order count"
+        assert page.locator("#call-count").inner_text() == label
+        assert page.locator("#alternate-defer .store").all_text_contents() == [names[owner(o)] for o in lost]
+        return n
+
+    button = page.locator("#combine-calls")
+    assert button.get_attribute("aria-pressed") == "false"
+    if check_contacts(deferred) == floor:
+        assert page.locator("#swap").is_hidden()
+    else:
+        assert page.locator("#swap").is_visible()
+        assert (day, incoming, floor) == (14, 2, 2)
+        assert "3 customers → 2 customers" in page.locator("#swap-note").inner_text()
+        assert "-$69.98" in page.locator("#swap-note").inner_text()
+        button.click()
+        assert button.get_attribute("aria-pressed") == "true"
+        changed = read_actions("defer")
+        assert check_contacts(changed) == floor
+        assert len(changed) == minimum and len({o.uid for o in changed}) == minimum
+        assert all(o in movable for o in changed) and read_actions("add") == added
+        new_mix = [o for o in base if o not in changed] + added
+        assert all(sum(o.needs.get(part, 0) for o in new_mix) <= qty + (incoming if part == "PART001" else 0)
+                   for part, qty in capacity.items())
+        best_at_floor = max(reserve.totals([o for o in base if o not in lost] + group)
+                            for lost in combinations(movable, minimum) if len({owner(o) for o in lost}) == floor
+                            for group in options(0, gain + minimum, incoming + sum(map(packs, lost))))
+        assert reserve.totals(new_mix) == best_at_floor == (89, 180, 901320)
+        assert page.locator("#mix").inner_text() == "180 baskets · $9,013.20 · 72 packs used"
+        assert page.evaluate("document.body.scrollWidth <= innerWidth")
+        button.click()
+        assert read_actions("defer") == deferred and read_actions("add") == added
+        assert check_contacts(deferred) == 3
+        assert page.locator("#mix").inner_text() == "182 baskets · $9,083.18 · 72 packs used"
     assert page.evaluate("document.body.scrollWidth <= innerWidth")
     return 1
 
 
-def check_arrival(page, orders, base, proposal, capacity, day):
+def check_arrival(page, orders, base, proposal, capacity, day, accounts):
     """Check every slider position against the CSV orders, including each component."""
     extra = [o for o in orders if o in proposal and o not in base]
     if not extra:
@@ -108,7 +167,7 @@ def check_arrival(page, orders, base, proposal, capacity, day):
         if n:
             slider.press("ArrowRight")
         assert slider.input_value() == str(n)
-        alternatives += check_minimum(page, orders, base, proposal, capacity, day, n)
+        alternatives += check_minimum(page, orders, base, proposal, capacity, day, n, accounts)
         selected = base + extra[:n]
         for part, stock in capacity.items():
             used = sum(o.needs.get(part, 0) for o in selected)
@@ -171,7 +230,7 @@ def check_handoff(page, data, bins, orders, base, proposal, day, hold):
         with info.value.path().open(newline="", encoding="utf-8") as f:
             return list(csv.reader(f))
 
-    allocations = 0
+    exports, allocations = 0, 0
     for key, chosen in [("proposal", proposal), ("fewest", alternative)]:
         page.select_option("#strategy", key)
         groups = {}
@@ -202,7 +261,19 @@ def check_handoff(page, data, bins, orders, base, proposal, day, hold):
         assert list(map(tuple, moves[1:])) == list(scheduled_rows(chosen, bins))
         assert page.evaluate("document.body.scrollWidth <= innerWidth")
         allocations += len(moves) - 1
-    return 4, allocations
+        exports += 2
+        if day == 14 and not hold:
+            # The alternative is a forecast. Neither real CSV may acquire
+            # the two simulated packs or the customer's hypothetical delay.
+            page.locator("#compare-calls").click()
+            page.locator("#combine-calls").click()
+            assert page.locator("#combine-calls").get_attribute("aria-pressed") == "true"
+            assert exported("#callbacks", key + "-customers") == contacts
+            assert exported("#route-picks", key + "-by-ship-date") == moves
+            slider.press("End")
+            assert panel.is_visible() and page.locator("#minimum").is_hidden()
+            exports += 2
+    return exports, allocations
 
 
 def check_timing(page, bins, base, proposal, verify_csv):
@@ -260,6 +331,8 @@ def check(page, data, url, mobile):
     assert page.locator("#search").input_value() == ""
     orders = [o for o in reserve.orders(data, "Open") if o.due <= reserve.CUTOFF]
     lots = reserve.csv_lots(data)
+    accounts = ({r["ID"]: r["CustomerId"] for r in reserve.rows(data, "salesOrders")},
+                {r["ID"]: r["Name"] for r in reserve.rows(data, "customers")})
     days = [14, 15, 16]
     holds = [""] + [lot[1] for lot in lots["PART001"]]
     weights = json.loads(reserve.POLICY.read_text())
@@ -277,7 +350,20 @@ def check(page, data, url, mobile):
             gaps = {part: max(0, sum(o.needs.get(part, 0) for o in union) - n)
                     for part, n in capacity.items()}
             assert all(v == 0 or k == 'PART001' for k, v in gaps.items())
-            positions, swaps = check_arrival(page, orders, base, proposal, capacity, day)
+            example = page.locator("#compare-calls")
+            if day == 14 and not hold:
+                example.click()
+                assert page.input_value("#packs") == "2"
+                assert page.locator("#minimum").evaluate("e => e.open")
+                assert page.evaluate("document.activeElement.id") == "combine-calls"
+                page.keyboard.press("Space")
+                assert "2 customers" in page.locator("#call-count").inner_text()
+                page.locator("#reset").click()
+                assert page.input_value("#packs") == "7"
+                assert page.locator("#minimum").is_hidden()
+            else:
+                assert example.is_hidden()
+            positions, swaps = check_arrival(page, orders, base, proposal, capacity, day, accounts)
             forecasts += positions
             alternatives += swaps
             files, moves = check_handoff(page, data, bins, orders, base, proposal, day, hold)
@@ -329,7 +415,7 @@ def check(page, data, url, mobile):
     assert not page.locator("#added-list").evaluate("el => el.open")
     assert page.locator("#minimum").is_hidden()
     assert page.locator("#shortage-hint").is_visible()
-    assert alternatives == 21 and handoff_files == 32
+    assert alternatives == 21 and handoff_files == 36
     assert not failures, failures
     return dict(scenarios=plans//2, forecasts=forecasts, alternatives=alternatives, plans=plans, allocations=draws,
                 downloads=downloads, scheduledAllocations=scheduled_draws,
