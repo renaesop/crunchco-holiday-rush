@@ -6,6 +6,8 @@
 
 **Stock check for December 11** · Only **53,123 of 122,783 packs (43.27%)** clear the shipping cutoff. [See which packs can ship](#which-packs-can-ship) before promising a delivery.
 
+**One lot on hold?** To cover 89 orders while keeping the 77 bookings still feasible by date, Sam needs **12 extra candy cane packs**. [Compare that request with a plan that moves two orders](#how-many-packs-should-sam-request).
+
 ## Try a stock decision in the browser
 
 [Open the dispatch planner](https://rawcdn.githack.com/renaesop/crunchco-holiday-rush/1e6ef87b61aa84d0f8d9056c8ee07256bcf03514/demo/index.html). If the hosting service shows a confirmation, choose **Open the page**. No account or installation is needed. For offline use, download [the same self-contained page](demo/index.html) and open it locally.
@@ -247,6 +249,28 @@ On December 11, Sam can reserve today's safe stock for 146 open orders with comm
 | OpenEvolve proposal | 89 | 182 | $9,058.18 |
 
 **[Call the supplier before switching.](#which-shipment-needs-a-call)** OpenEvolve adds 14 orders but displaces seven due December 15–16. Those seven bookings belong to six customers. Hearthside Gifts has two of them. If the supplier can deliver seven usable packs before packing, Sam can reach the same count of 89 complete orders and retain every date-priority booking. The mix changes, with three fewer baskets.
+
+### How many packs should Sam request?
+
+Sam wants to fill 89 orders. If one ten-pack lot goes on hold, the date-priority plan covers 77. Ask for **12 usable packs** to add 12 orders without displacing any of those 77. If the supplier can deliver only **10**, Sam can still reach 89 by moving two later bookings, as long as the team can still change bookings after Dec 14. Extending that promise through Dec 15 removes this option.
+
+| Decisions fixed through | Held candy lot | Date priority | Most orders from stock | Extra packs to reach 89 after replanning | Extra packs keeping every date-priority booking |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Dec 14 | None | 82 | 89 | 0 | 7 |
+| Dec 14 | Any one | 77 | 79 | 10 | 12 |
+| Dec 15 or 16 | None | 82 | 82 | 7 | 7 |
+| Dec 15 or 16 | Any one | 77 | 77 | 12 | 12 |
+
+The hold is applied **before** computing the date-priority bookings. Both filled and waiting decisions through the chosen date then stay fixed. With Dec 14 protected, 36 orders consume 55 of 70 packs. Of the remaining orders, 38 need no candy, and 23 need just one pack each. That gives an upper bound of 36 + 38 + 15 = **89** complete orders, or **79** after holding ten packs. The policy reaches the bound in all [24 date and lot combinations](verification/restock.csv).
+
+To test another target, run these commands after [setting the dataset path](#verify-without-a-model).
+
+```sh
+python3 scripts/restock.py "$RUSH_DATASET" --target 89 > restock.csv
+python3 tests/check_restock.py "$RUSH_DATASET" restock.csv
+```
+
+The [calculator](scripts/restock.py) prices the cheapest remaining orders in packs. The [independent check](tests/check_restock.py) rebuilds demand from sales lines and computes the minimum packs for each order count by dynamic programming. It also checks every policy selection against stock. An `unreachable` cell means too many decisions are fixed to hit that target. Only candy is scarce in this snapshot. If another part runs short, the calculator stops. Count deliveries only after receiving and inspecting them.
 
 ### Keep all bookings
 

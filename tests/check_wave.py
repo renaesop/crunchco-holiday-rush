@@ -16,13 +16,11 @@ def read(path):
         return list(csv.DictReader(source))
 
 
-def check(data, report):
+def snapshot(data):
     headers = {r["ID"]: r for r in read(data / "salesOrders.csv")
                if r["Status"] == "Open" and r["CommittedShipDate"] <= "2026-12-24"}
     assert len(headers) == 146
     assert not any(r["OrderId"] in headers for r in read(data / "salesShipmentLines.csv"))
-    urgent = {uid for uid, r in headers.items() if r["CommittedShipDate"] <= "2026-12-14"}
-    assert len(urgent) == 36
     kits = defaultdict(list)
     for r in read(data / "BOM.csv"):
         kits[r["ProductId"]].append((r["ItemId"], int(r["Quantity"])))
@@ -42,6 +40,14 @@ def check(data, report):
                 and r["ExpirationDate"] >= "2027-01-02" and Decimal(r["Quantity"]) > 0):
             lots[r["id"]] = (r["ProductId"], r["ExpirationDate"], Decimal(r["Quantity"]))
             stock[r["ProductId"]] += Decimal(r["Quantity"])
+
+    return headers, required, values, baskets, stock, lots
+
+
+def check(data, report):
+    headers, required, values, baskets, stock, lots = snapshot(data)
+    urgent = {uid for uid, r in headers.items() if r["CommittedShipDate"] <= "2026-12-14"}
+    assert len(urgent) == 36
 
     def demand(ids):
         return sum((required[uid] for uid in ids), Counter())
