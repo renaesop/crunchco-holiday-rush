@@ -307,26 +307,21 @@ function showMix(plan, option, floor) {
   }
 }
 
-// A delivery can protect all original bookings without inventing a pickable lot.
-// Only show the one-pack-per-order calculation when the union supports it.
+// The receipt forecast never alters the two on-hand plans or creates a lot.
 function previewArrival(plan) {
-  const extra = orders.filter(o => plan.label(o) === "Add");
-  const demand = need(plan.base.concat(extra));
-  const supported = extra.length > 0 && extra.length === plan.gap &&
-    extra.every(o => o.needs.PART001 === 1) &&
-    Object.keys(plan.stock).every(p => p === "PART001" || demand[p] <= plan.stock[p]);
+  const curve = receiptCurve(orders,lots,plan);
   const input = $("packs"), example = $("compare-calls");
   example.hidden = true;
   example.onclick = null;
-  $("arrival").hidden = !supported;
-  $("added-list").open = false;
-  $("minimum").open = false;
-  input.oninput = null;
-  if (!supported) return;
-  // The default asks how to match the proposed order count with no deferrals.
+  $("arrival").hidden = !curve;
+  for (const id of ["added-list","minimum","earliest"]) $(id).open = false;
+  input.oninput = $("ceiling").onclick = $("receipt-download").onclick = null;
+  if (!curve) return;
+  const extra = orders.filter(o => plan.label(o) === "Add");
   const match = plan.proposal.length - plan.base.length;
-  // Offer the two-pack example only when the active plan has that trade.
-  if (match > 2) {
+  const single = extra.length && extra.length === plan.gap &&
+    extra.every(o => o.needs.PART001 === 1);
+  if (single && match > 2) {
     const test = leastDisruption(plan, 2);
     if (test && callSwap(plan, test, callFloor(plan, 2))) {
       example.hidden = false;
@@ -339,23 +334,58 @@ function previewArrival(plan) {
       };
     }
   }
-  input.max = extra.length;
+  const limit = curve.at(curve.maximum);
+  const reachable = plan.base.length + limit.added.length;
+  const minimum = curve.minimum;
+  input.max = curve.maximum;
   input.value = match;
+  $("ceiling").onclick = () => {
+    input.value = minimum;
+    input.oninput();
+  };
+  $("ceiling").textContent = "Reach "+reachable+" orders with "+minimum+" packs";
+  $("full-mix").hidden = limit.used === minimum;
+  $("full-mix").textContent = "Fill "+stats(plan.base.concat(limit.added))[1]+" baskets with "+limit.used+" packs";
+  $("full-mix").onclick = () => {
+    input.value = limit.used;
+    input.oninput();
+  };
+  const ids = rows => rows.map(o => short(o.id)).join(" · ") || "No additions at this quantity.";
   input.oninput = () => {
     const n = input.valueAsNumber;
     showAlternative(plan, n);
-    const added = extra.slice(0, n);
-    const [total, baskets, cents] = stats(plan.base.concat(added));
-    $("quantity").textContent = n+" / "+extra.length;
+    const {added,used} = curve.at(n);
+    const [total,baskets,cents] = stats(plan.base.concat(added));
+    $("quantity").textContent = n+" / "+curve.maximum;
     $("projected").textContent = total+" orders · "+baskets+" baskets · "+money(cents);
-    const diff = n - match;
-    const comparison = diff === 0 ? "Matches the OpenEvolve order count." :
-      Math.abs(diff)+(Math.abs(diff) === 1 ? " order " : " orders ")+
-      (diff < 0 ? "fewer" : "more")+" than OpenEvolve.";
-    $("change").textContent = "Keep all "+plan.base.length+" original bookings. "+comparison;
-    $("shortage-hint").hidden = !match || n < match;
-    $("included").textContent = n ? added.map(o => short(o.id)).join(" · ") :
-      "No additions at this quantity.";
+    $("change").textContent = "Keep all "+plan.base.length+" original bookings. Add "+added.length+
+      " orders."+(curve.waiting ? " Locked waits through Dec "+plan.day+": "+curve.waiting+"." : "");
+    $("receipt-use").textContent = used+" of "+n+" extra packs needed."+
+      (added.length ? " First new pick on Dec "+dispatchDay(added[0])+"." : "");
+    $("constraint").hidden = !curve.part || total < reachable;
+    if (!$("constraint").hidden) {
+      $("constraint").textContent = "Candy alone stops at "+reachable+" orders. To fill all "+
+        (orders.length-curve.waiting)+" eligible orders, source "+curve.maximum+" extra candy packs and "+
+        curve.deficit+" more packs of "+parts[curve.part]+" for shipments from Dec "+curve.cutoff+".";
+    }
+    $("shortage-hint").hidden = !single || n < match;
+    $("included").textContent = ids(added);
+    $("earliest").hidden = !single || n === 0 || n > extra.length;
+    if (!$("earliest").hidden) {
+      const before = extra.slice(0,n);
+      const [,qty,value] = stats(plan.base.concat(before));
+      $("earliest-summary").textContent = "Earlier one-pack orders first · "+qty+" baskets · "+money(value);
+      $("earliest-ids").textContent = ids(before);
+      const moved = before.filter(o => !added.includes(o));
+      $("earliest-trade").textContent = moved.length ? "The optimized mix leaves "+moved.length+
+        " of these waiting orders out, including "+short(moved[0].id)+" due Dec "+moved[0].day+
+        ". Check urgency before approving." : "Both choices add the same orders.";
+    }
+    $("receipt-download").disabled = !added.length;
+    $("receipt-download").onclick = () => saveCSV("forecast-plus-"+n, [
+      ["forecast_only","incoming_budget","order","ship_date","candy_packs","baskets","value_cents"],
+      ...added.map(o => ["ADD",n,o.id,scheduledDate(o),o.needs.PART001 || 0,o.baskets,o.cents])
+    ]);
   };
   input.oninput();
 }

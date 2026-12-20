@@ -122,6 +122,7 @@ if __name__ == "__main__":
     payload = json.dumps(make(args.dataset, args.extract), separators=(",", ":")).replace("<", r"\u003c")
     layout = (HERE / "layout.html").read_text(encoding="utf-8")
     code = (HERE / "planner.js").read_text(encoding="utf-8")
+    code += (ROOT / "scripts/receipts.js").read_text(encoding="utf-8")
     code += (HERE / "checks.js").read_text(encoding="utf-8")
     notices = "\n".join((ROOT / x).read_text(encoding="utf-8") for x in ["LICENSE", "THIRD-PARTY-NOTICES.md"])
     import html

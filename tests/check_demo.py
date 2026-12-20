@@ -150,15 +150,16 @@ def check_minimum(page, orders, base, proposal, capacity, day, incoming, account
 
 
 def check_arrival(page, orders, base, proposal, capacity, day, accounts):
-    """Check every slider position against the CSV orders, including each component."""
+    """Retain all previous one-pack benchmarks alongside the full receipt tests."""
     extra = [o for o in orders if o in proposal and o not in base]
     if not extra:
-        assert page.locator("#arrival").is_hidden()
+        assert page.locator("#arrival").is_visible()
+        assert page.locator("#earliest").is_hidden()
         return 0, 0
     slider = page.locator("#packs")
     assert slider.is_visible()
     assert slider.input_value() == str(len(proposal) - len(base))
-    assert int(slider.get_attribute("max")) == len(extra)
+    assert int(slider.get_attribute("max")) >= len(extra)
     assert all(o.needs["PART001"] == 1 for o in extra)
     page.locator("#added-list summary").click()
     slider.press("Home")
@@ -176,12 +177,17 @@ def check_arrival(page, orders, base, proposal, capacity, day, accounts):
             else:
                 assert used <= stock
         total, baskets, cents = reserve.totals(selected)
-        assert page.locator("#projected").inner_text() == (
-            f"{total} orders · {baskets} baskets · ${cents/100:,.2f}")
+        if n:
+            assert page.locator("#earliest-summary").inner_text() == (
+                f"Earlier one-pack orders first · {baskets} baskets · ${cents/100:,.2f}")
+            assert page.locator("#earliest-ids").text_content() == " · ".join(o.uid[:8] for o in extra[:n])
+        chosen = set(page.locator("#included").inner_text().split(" · "))
+        additions = [o for o in orders if o.uid[:8] in chosen]
+        assert len(additions) == n and not any(o in base for o in additions)
+        assert reserve.totals(base + additions) >= (total, baskets, cents)
         assert f"Keep all {len(base)} original bookings." in page.locator("#change").inner_text()
-        assert page.locator("#included").inner_text() == (
-            " · ".join(o.uid[:8] for o in extra[:n]) or "No additions at this quantity.")
     # Leave the maximum forecast selected while verifying both live-stock CSVs.
+    slider.press("End")
     assert page.evaluate("document.body.scrollWidth <= innerWidth")
     return len(extra) + 1, alternatives
 
@@ -411,7 +417,7 @@ def check(page, data, url, mobile):
     assert page.evaluate("picks([{id:'x', day:24, needs:{PART004:91}}], '', true) === null")
     assert page.locator("#results strong").all_text_contents() == ["89", "182", "$9,058.18"]
     assert page.locator("#packs").input_value() == "7"
-    assert page.locator("#projected").inner_text() == "89 orders · 179 baskets · $8,923.21"
+    assert page.locator("#projected").inner_text() == "89 orders · 182 baskets · $9,088.18"
     assert not page.locator("#added-list").evaluate("el => el.open")
     assert page.locator("#minimum").is_hidden()
     assert page.locator("#shortage-hint").is_visible()

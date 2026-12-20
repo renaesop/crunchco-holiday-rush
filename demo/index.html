@@ -77,8 +77,11 @@ code{font-size:12px;overflow-wrap:anywhere}
 #quantity{font-size:15px}
 #projected{font-size:clamp(17px,2vw,23px);font-weight:700;letter-spacing:-.025em}
 #change{font-size:14px;margin-top:4px}
+#receipt-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+#receipt-actions button{font-size:13px;min-height:36px;padding:7px 11px}
+#constraint{border-left:3px solid #bb8227;padding:3px 10px;margin:10px 0;font-size:14px}
 #arrival p.hint{margin:5px 0 0;color:#39564c}
-#compare-calls{margin:9px 0 2px;background:var(--pine);color:white}
+#compare-calls{background:var(--pine);color:white}
 #compare-calls:hover{background:#225f53}
 #minimum{margin-top:12px;border-top:1px solid #bbd6c7}
 #minimum summary{font-size:16px}
@@ -91,7 +94,7 @@ code{font-size:12px;overflow-wrap:anywhere}
 #swap-note{font-size:14px;margin-top:7px;overflow-wrap:anywhere}
 #minimum .store{display:block;font-size:13px;color:#39564c}
 #alternate-defer li+li{border-top:1px solid #c9ded3}
-#included{font:13px/1.7 ui-monospace,monospace;margin-top:6px;overflow-wrap:anywhere}
+#included,#earliest-ids{font:13px/1.7 ui-monospace,monospace;margin-top:6px;overflow-wrap:anywhere}
 @media(max-width:760px){.forecast{grid-template-columns:1fr;gap:4px}}
 #bar{display:flex;gap:3px;height:10px;margin:16px 0 12px;border-radius:4px;overflow:hidden}
 .Defer{--key:#cc5931}.Add{--key:#0e9269}.Keep{--key:#34629b}.Wait{--key:#b5c1bc}
@@ -257,12 +260,23 @@ CrunchCo<span>Dispatch planner</span></div>
 <label for="packs">Extra usable candy cane packs</label>
 <input type="range" id="packs" min="0" step="1" value="0" aria-describedby="forecast-note">
 </div>
-<div role="status" aria-atomic="true"><div id="projected"></div><p id="change"></p></div>
+<div role="status" aria-atomic="true"><div id="projected"></div><p id="change"></p>
+<p id="receipt-use" class="hint"></p></div>
 </div>
-<p class="hint" id="forecast-note">One pack per added order, earliest ship date first. This estimate leaves the order table and pick lists on current stock.</p>
+<p id="constraint" hidden></p>
+<p class="hint" id="forecast-note">Keep every date-priority booking. Fill the most orders, then maximize baskets and value. Check each lot on its ship date. New packs must arrive before the first added pick and stay eligible through the last shipment.</p>
 <p class="hint" id="shortage-hint" hidden>Try fewer packs to see the minimum deferrals needed to match the OpenEvolve order count.</p>
+<div id="receipt-actions">
 <button type="button" id="compare-calls" hidden aria-controls="minimum">Compare calls with 2 extra packs</button>
-<details id="added-list"><summary>Which orders could we add?</summary><div id="included"></div></details>
+<button type="button" id="ceiling">Find the order limit</button>
+<button type="button" id="full-mix" hidden></button>
+<button type="button" id="receipt-download">Forecast orders ↓ CSV</button>
+</div>
+<details id="added-list"><summary>Which orders could we add?</summary><div id="included"></div>
+<p class="hint">Each quantity is a fresh proposal. The order table and pick lists use on-hand stock only.</p></details>
+<details id="earliest" hidden><summary id="earliest-summary"></summary>
+<p class="hint">For comparison, take the one-pack additions from the original OpenEvolve plan in ship-date order.</p>
+<div id="earliest-ids"></div><p id="earliest-trade" class="hint"></p></details>
 <details id="minimum" hidden>
 <summary id="target"></summary>
 <div role="status" aria-atomic="true"><p id="mix"></p><p id="call-count"></p></div>
@@ -275,7 +289,7 @@ CrunchCo<span>Dispatch planner</span></div>
 <div><h3>Bookings to defer</h3><ul id="alternate-defer"></ul></div>
 <div><h3>New orders to fill</h3><ul id="alternate-add"></ul></div>
 </div>
-<p class="hint">Review with stores before changing commitments. This forecast never allocates stock or changes the CSVs.</p>
+<p class="hint">Review with stores before changing commitments. The forecast leaves the on-hand pick lists unchanged.</p>
 </details>
 </section>
 <section class="card tablecard">
@@ -720,26 +734,21 @@ function showMix(plan, option, floor) {
   }
 }
 
-// A delivery can protect all original bookings without inventing a pickable lot.
-// Only show the one-pack-per-order calculation when the union supports it.
+// The receipt forecast never alters the two on-hand plans or creates a lot.
 function previewArrival(plan) {
-  const extra = orders.filter(o => plan.label(o) === "Add");
-  const demand = need(plan.base.concat(extra));
-  const supported = extra.length > 0 && extra.length === plan.gap &&
-    extra.every(o => o.needs.PART001 === 1) &&
-    Object.keys(plan.stock).every(p => p === "PART001" || demand[p] <= plan.stock[p]);
+  const curve = receiptCurve(orders,lots,plan);
   const input = $("packs"), example = $("compare-calls");
   example.hidden = true;
   example.onclick = null;
-  $("arrival").hidden = !supported;
-  $("added-list").open = false;
-  $("minimum").open = false;
-  input.oninput = null;
-  if (!supported) return;
-  // The default asks how to match the proposed order count with no deferrals.
+  $("arrival").hidden = !curve;
+  for (const id of ["added-list","minimum","earliest"]) $(id).open = false;
+  input.oninput = $("ceiling").onclick = $("receipt-download").onclick = null;
+  if (!curve) return;
+  const extra = orders.filter(o => plan.label(o) === "Add");
   const match = plan.proposal.length - plan.base.length;
-  // Offer the two-pack example only when the active plan has that trade.
-  if (match > 2) {
+  const single = extra.length && extra.length === plan.gap &&
+    extra.every(o => o.needs.PART001 === 1);
+  if (single && match > 2) {
     const test = leastDisruption(plan, 2);
     if (test && callSwap(plan, test, callFloor(plan, 2))) {
       example.hidden = false;
@@ -752,23 +761,58 @@ function previewArrival(plan) {
       };
     }
   }
-  input.max = extra.length;
+  const limit = curve.at(curve.maximum);
+  const reachable = plan.base.length + limit.added.length;
+  const minimum = curve.minimum;
+  input.max = curve.maximum;
   input.value = match;
+  $("ceiling").onclick = () => {
+    input.value = minimum;
+    input.oninput();
+  };
+  $("ceiling").textContent = "Reach "+reachable+" orders with "+minimum+" packs";
+  $("full-mix").hidden = limit.used === minimum;
+  $("full-mix").textContent = "Fill "+stats(plan.base.concat(limit.added))[1]+" baskets with "+limit.used+" packs";
+  $("full-mix").onclick = () => {
+    input.value = limit.used;
+    input.oninput();
+  };
+  const ids = rows => rows.map(o => short(o.id)).join(" · ") || "No additions at this quantity.";
   input.oninput = () => {
     const n = input.valueAsNumber;
     showAlternative(plan, n);
-    const added = extra.slice(0, n);
-    const [total, baskets, cents] = stats(plan.base.concat(added));
-    $("quantity").textContent = n+" / "+extra.length;
+    const {added,used} = curve.at(n);
+    const [total,baskets,cents] = stats(plan.base.concat(added));
+    $("quantity").textContent = n+" / "+curve.maximum;
     $("projected").textContent = total+" orders · "+baskets+" baskets · "+money(cents);
-    const diff = n - match;
-    const comparison = diff === 0 ? "Matches the OpenEvolve order count." :
-      Math.abs(diff)+(Math.abs(diff) === 1 ? " order " : " orders ")+
-      (diff < 0 ? "fewer" : "more")+" than OpenEvolve.";
-    $("change").textContent = "Keep all "+plan.base.length+" original bookings. "+comparison;
-    $("shortage-hint").hidden = !match || n < match;
-    $("included").textContent = n ? added.map(o => short(o.id)).join(" · ") :
-      "No additions at this quantity.";
+    $("change").textContent = "Keep all "+plan.base.length+" original bookings. Add "+added.length+
+      " orders."+(curve.waiting ? " Locked waits through Dec "+plan.day+": "+curve.waiting+"." : "");
+    $("receipt-use").textContent = used+" of "+n+" extra packs needed."+
+      (added.length ? " First new pick on Dec "+dispatchDay(added[0])+"." : "");
+    $("constraint").hidden = !curve.part || total < reachable;
+    if (!$("constraint").hidden) {
+      $("constraint").textContent = "Candy alone stops at "+reachable+" orders. To fill all "+
+        (orders.length-curve.waiting)+" eligible orders, source "+curve.maximum+" extra candy packs and "+
+        curve.deficit+" more packs of "+parts[curve.part]+" for shipments from Dec "+curve.cutoff+".";
+    }
+    $("shortage-hint").hidden = !single || n < match;
+    $("included").textContent = ids(added);
+    $("earliest").hidden = !single || n === 0 || n > extra.length;
+    if (!$("earliest").hidden) {
+      const before = extra.slice(0,n);
+      const [,qty,value] = stats(plan.base.concat(before));
+      $("earliest-summary").textContent = "Earlier one-pack orders first · "+qty+" baskets · "+money(value);
+      $("earliest-ids").textContent = ids(before);
+      const moved = before.filter(o => !added.includes(o));
+      $("earliest-trade").textContent = moved.length ? "The optimized mix leaves "+moved.length+
+        " of these waiting orders out, including "+short(moved[0].id)+" due Dec "+moved[0].day+
+        ". Check urgency before approving." : "Both choices add the same orders.";
+    }
+    $("receipt-download").disabled = !added.length;
+    $("receipt-download").onclick = () => saveCSV("forecast-plus-"+n, [
+      ["forecast_only","incoming_budget","order","ship_date","candy_packs","baskets","value_cents"],
+      ...added.map(o => ["ADD",n,o.id,scheduledDate(o),o.needs.PART001 || 0,o.baskets,o.cents])
+    ]);
   };
   input.oninput();
 }
@@ -911,6 +955,100 @@ $("before").onclick = () => download("base");
 $("after").onclick = () => download("proposal");
 $("close").onclick = () => $("inspect").close();
 render();
+// Freeze priority bookings and protected waits. All receipts are a forecast:
+// fresh candy available before picking, no other withdrawals or deliveries.
+function receiptCurve(orders, lots, plan) {
+  const dispatchDay = o => Math.max(11,o.day);
+  const eligible = (expiry,day) => Date.parse(expiry.slice(0,10)) > Date.UTC(2026,11,day+21);
+  const need = (rows,part) => rows.reduce((sum,o) => sum+(o.needs[part] || 0),0);
+  if (!lots.PART001) return null;
+  const booked = new Set(plan.base);
+  const flexible = orders.filter(o => !booked.has(o) && o.day > plan.day);
+  const waiting = orders.length - booked.size - flexible.length;
+  const pool = plan.base.concat(flexible);
+  const spare = plan.stock.PART001 - need(plan.base,"PART001");
+  if (!flexible.length || spare < 0 || pool.some(o =>
+      Object.keys(o.needs).some(p => !lots[p]))) return null;
+  const last = pool.reduce((a,b) => a.day >= b.day ? a : b);
+  // Candy is the budget axis. Reject lots that would also need a date axis.
+  if (lots.PART001.some(([expiry,id]) => id !== plan.held && !eligible(expiry,dispatchDay(last))))
+    return null;
+  const maximum = Math.max(0, need(flexible,"PART001") - spare);
+
+  // For each ship date, all orders from that day onward must fit in lots
+  // surviving that day's cutoff. These nested constraints are sufficient
+  // because all stock is present up front and earlier picks use FEFO.
+  const days = [...new Set(pool.map(dispatchDay))].sort((a,b) => b-a);
+  const limits = new Map();
+  let part = null, deficit = 0, cutoff;
+  for (const day of days) {
+    const due = pool.filter(o => dispatchDay(o) >= day);
+    for (const p of Object.keys(lots)) {
+      if (p === "PART001") continue;
+      const safe = lots[p].reduce((total,[expiry,id,n]) =>
+        total + (id !== plan.held && eligible(expiry,day) ? n : 0),0);
+      const missing = need(due,p) - safe;
+      if (missing <= 0) continue;
+      if (part && part !== p) return null;  // More than one perishable bottleneck.
+      part = p;
+      limits.set(day, missing);
+      if (missing > deficit) {
+        deficit = missing;
+        cutoff = day;
+      }
+    }
+  }
+
+  // Reverse-time 0/1 DP. Every rejected order saves perishable units for
+  // its suffix. Savings beyond the largest shortfall are interchangeable.
+  // Keep the best complete orders, baskets and cents, then conserve candy
+  // and prefer earlier commitments. Each state retains a path to full IDs.
+  function wins(a,b) {
+    if (!b) return true;
+    return (a.count-b.count || a.baskets-b.baskets || a.cents-b.cents ||
+      b.packs-a.packs || b.days-a.days) > 0;
+  }
+  const zero = {count:0,baskets:0,cents:0,packs:0,days:0,saved:0};
+  let states = new Map([[0, zero]]);
+  for (const day of days) {
+    for (const o of flexible.filter(x => dispatchDay(x) === day)) {
+      const next = new Map();
+      const offer = s => {
+        const key = s.packs * (deficit + 1) + s.saved;
+        if (wins(s,next.get(key))) next.set(key,s);
+      };
+      for (const s of states.values()) {
+        const saved = Math.min(deficit,s.saved + (o.needs[part] || 0));
+        offer(saved === s.saved ? s : {...s,saved});
+        offer({count:s.count+1, baskets:s.baskets+o.baskets, cents:s.cents+o.cents,
+          packs:s.packs+(o.needs.PART001 || 0), days:s.days+o.day, saved:s.saved,
+          order:o, prev:s});
+      }
+      states = next;
+    }
+    if (limits.has(day)) {
+      for (const [key,s] of states) if (s.saved < limits.get(day)) states.delete(key);
+    }
+  }
+  const best = Array(maximum+1);
+  for (const s of states.values()) {
+    const n = Math.max(0,s.packs-spare);
+    if (wins(s,best[n])) best[n] = s;
+  }
+  if (!best[0]) return null;  // Even the original bookings no longer fit.
+  for (let i=1; i<=maximum; i++)
+    if (!best[i] || wins(best[i-1],best[i])) best[i] = best[i-1];
+
+  function at(n) {
+    const option = best[n];
+    const selected = new Set();
+    for (let s=option; s.order; s=s.prev) selected.add(s.order);
+    return {added:flexible.filter(o => selected.has(o)), used:Math.max(0,option.packs-spare)};
+  }
+  const limit = best[maximum].count;
+  const minimum = best.findIndex(s => s.count === limit);
+  return {at, maximum, minimum, waiting, part, deficit, cutoff};
+}
 // Optional drill-downs use the same checked snapshot as the native warehouse.
 (() => {
   const {suppliers, followup, inventory, names, weather, replay, carriers} = data.checks;

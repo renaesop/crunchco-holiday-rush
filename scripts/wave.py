@@ -72,7 +72,18 @@ def export(inbox, lots, directory):
             writer.writerows(lines)
     (directory / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
     template = (HERE / "wave.html").read_text(encoding="utf-8")
-    payload = json.dumps([summary, decisions], separators=(",", ":")).replace("<", r"\u003c")
+    # Optional ship-date forecast for integral SCO lots. Never round a receipt
+    # into stock. Keep the original snapshot picks available independently.
+    forecast = None
+    if all(q == int(q) for group in lots.values() for _, _, q in group):
+        forecast = dict(
+            orders=[dict(id=o.uid, day=o.due.day, baskets=o.baskets, cents=o.cents,
+                         needs=o.needs, booked=o.uid in base) for o in sorted(queue)],
+            lots={p: [[e, uid, int(q)] for e, uid, q in group] for p, group in lots.items()},
+            stock=capacity(lots), day=PROTECT.day)
+    solver = (HERE / "receipts.js").read_text(encoding="utf-8")
+    template = template.replace("/*SOLVER*/", solver)
+    payload = json.dumps([summary, decisions, forecast], separators=(",", ":")).replace("<", r"\u003c")
     (directory / "index.html").write_text(template.replace("/*DATA*/", payload), encoding="utf-8")
     return summary
 

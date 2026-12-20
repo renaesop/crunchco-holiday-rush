@@ -32,15 +32,20 @@ def cases():
     return tests
 
 
-def evaluate(program_path):
+def score(program_path, scenarios):
     try:
         weights = validate(json.loads(Path(program_path).read_text()))
     except (ValueError, TypeError):
         return {"combined_score": 0.0, "orders": 0.0, "baskets": 0.0, "value": 0.0}
+    tests = scenarios()
     sums = [0., 0., 0.]
-    for case, baseline in cases():
+    for case, baseline in tests:
         result = totals(choose(case, weights))
         for i, (a, b) in enumerate(zip(result, baseline)):
             sums[i] += a / b
-    n, q, usd = [s / len(cases()) for s in sums]
+    n, q, usd = [s / len(tests) for s in sums]
     return dict(combined_score=0.5*n + 0.3*q + 0.2*usd, orders=n, baskets=q, value=usd)
+
+
+def evaluate(program_path):
+    return score(program_path, cases)

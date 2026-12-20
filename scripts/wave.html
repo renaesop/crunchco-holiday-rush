@@ -58,9 +58,10 @@ footer{border-top:1px solid;margin-top:24px;padding:12px 0}
   <small id="assumption"></small>
 </div>
 <div id="supply" hidden>
-  <label for="packs">Extra candy cane packs available before packing</label>
+  <label for="packs">Extra usable candy cane packs</label>
   <input id="packs" type="range" min="0" value="0" step="1">
   <output id="qty" for="packs"></output>
+  <label id="choice" style="grid-column:1/-1"><input type="checkbox" id="optimize" checked> Optimize for each ship date</label>
 </div>
 <section class="metrics" id="metrics" aria-label="Coverage"></section>
 <aside id="risk" role="status"></aside>
@@ -79,7 +80,11 @@ footer{border-top:1px solid;margin-top:24px;padding:12px 0}
 </footer>
 </main>
 <script>
-const [s,rows]=/*DATA*/;
+/*SOLVER*/
+const [s,rows,forecast]=/*DATA*/;
+const curve=forecast && receiptCurve(forecast.orders,forecast.lots,{
+  base:forecast.orders.filter(o=>o.booked),stock:forecast.stock,day:forecast.day
+});
 const el=id=>document.getElementById(id);
 const money=n=>(n/100).toLocaleString("en-US",{style:"currency",currency:"USD"});
 const parts=obj=>Object.entries(obj).map(([p,n])=>n+" × "+(p==="PART001"?"candy cane packs (PART001)":p)).join(", ")||"none";
@@ -92,8 +97,8 @@ const canRestock=candidates.length>0 && Object.keys(deficit).length===1 &&
 let keep=false, decisions=rows;
 el("date").textContent="Stock snapshot · "+s.snapshot;
 el("scope").textContent=s.considered+" of "+s.open+" open orders are due by "+s.through+". Both plans cover "+s.protectedCovered+" of "+s.protected+" orders due through "+s.protectThrough+".";
-el("mode").hidden=!canRestock;
-el("packs").max=candidates.length;
+el("mode").hidden=!canRestock && !curve;
+el("choice").hidden=!canRestock || !curve;
 function display(){
   const action=el("filter").value,q=el("query").value.trim().toLowerCase();
   const body=document.querySelector("tbody");body.replaceChildren();
@@ -106,18 +111,22 @@ function display(){
   el("count").textContent=body.rows.length+(body.rows.length===1?" order":" orders");el("scroll").scrollTop=0;
 }
 function render(){
-  const n=Number(el("packs").value), left=candidates.length-n;
+  const optimize=curve && (!canRestock || el("optimize").checked);
+  const slider=el("packs");
+  slider.max=optimize?curve.maximum:candidates.length;
+  const n=Number(slider.value), left=candidates.length-n;
   let totals=s.proposal;
   decisions=rows;
   if(keep){
-    const extra=candidates.slice(0,n);
+    const ids=optimize && new Set(curve.at(n).added.map(o=>o.id));
+    const extra=optimize ? rows.filter(r=>ids.has(r.order)).map(r=>({...r,action:"Add"})) : candidates.slice(0,n);
     const added=new Set(extra.map(r=>r.order));
     const retained=rows.filter(r=>["Keep","Defer"].includes(r.action));
-    const wait=rows.filter(r=>r.action==="Wait"||(r.action==="Add"&&!added.has(r.order)));
+    const wait=rows.filter(r=>["Wait","Add"].includes(r.action)&&!added.has(r.order));
     decisions=[...extra,...retained.map(r=>({...r,action:"Keep"})),...wait.map(r=>({...r,action:"Wait"}))];
     totals=extra.reduce((t,r)=>({orders:t.orders+1,baskets:t.baskets+r.baskets,cents:t.cents+r.cents}),s.priority);
   }
-  el("qty").textContent=n+" / "+candidates.length;
+  el("qty").textContent=n+" / "+slider.max;
   el("assumption").textContent=keep?"What if · delivery required":"On hand only · pack today";
   el("metrics").replaceChildren();
   for(const [key,label] of [["orders","Complete orders"],["baskets","Baskets"],["cents","Order value covered"]]){
@@ -134,14 +143,25 @@ function render(){
     : s.changed?"Review required. "+s.deferred+" orders lose coverage and "+s.newlyCovered+" gain it. Contact affected stores before making a swap.":"Keep date priority. The alternative did not improve coverage without lowering another total.";
   el("restock").textContent=keep
     ? "Each added order uses one extra PART001 pack. Only accept lots outside the three-week exclusion window. Rerun with received lots before picking."
-    : "Keep both groups covered by adding "+parts(deficit)+". For the full wave, add "+parts(s.extraToCoverAll)+". Use only stock outside the three-week exclusion window.";
+    : "Keep both groups covered by adding "+parts(deficit)+". To pack the full wave today, add "+parts(s.extraToCoverAll)+". Use only stock outside the three-week exclusion window.";
   el("legend").textContent=keep
     ? "Keep retains the original bookings. Add takes proposed additions in ship-date order. Wait remains uncovered. This is a forecast only."
     : "Defer loses coverage. Add gains coverage. Keep is covered by both plans. Wait is covered by neither.";
+  if(keep && optimize){
+    const limit=s.priority.orders+curve.at(curve.maximum).added.length;
+    el("assumption").textContent="Forecast · pick on ship dates";
+    el("risk").textContent="Keep all "+s.priority.orders+" date-priority orders. Use "+curve.at(n).used+
+      " of "+n+" extra packs. The first budget to reach "+limit+" orders is "+curve.minimum+" packs.";
+    el("restock").textContent="Confirm the extra candy before picking. It must stay eligible through Dec 24."+
+      (curve.deficit?" For all eligible orders, also source "+curve.deficit+" packs of "+curve.part+
+        " for shipments from Dec "+curve.cutoff+".":"");
+    el("legend").textContent="Add maximizes complete orders, then baskets and value. Keep and protected decisions stay fixed. Changing the quantity can change the mix.";
+  }
   display();
 }
 function choose(retain){
-  keep=retain && canRestock;
+  keep=retain && (canRestock || Boolean(curve));
+  if(keep) el("packs").value=Math.max(0,s.proposal.orders-s.priority.orders);
   el("swap").setAttribute("aria-pressed",String(!keep));el("hold").setAttribute("aria-pressed",String(keep));
   el("supply").hidden=el("warning").hidden=!keep;el("files").hidden=keep;
   el("query").value="";
@@ -149,6 +169,6 @@ function choose(retain){
   render();
 }
 el("swap").onclick=()=>choose(false);el("hold").onclick=()=>choose(true);
-el("packs").oninput=render;el("filter").onchange=el("query").oninput=display;choose(false);
+el("optimize").onchange=render;el("packs").oninput=render;el("filter").onchange=el("query").oninput=display;choose(false);
 </script>
 </html>

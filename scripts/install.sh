@@ -23,7 +23,7 @@ if [[ -n "${RUSH_WEATHER_JSON:-}" ]]; then cp "$RUSH_WEATHER_JSON" "$work/weathe
 # inside the private temporary directory, including on umask 077 checkouts.
 mkdir -p "$work/src/Rush" "$work/scripts"
 cp "$root"/src/Rush/*.cls "$work/src/Rush/"
-for suffix in py mac json html csv; do
+for suffix in py mac json html csv js; do
     cp "$root"/scripts/*."$suffix" "$work/scripts/"
 done
 chmod -R a+rX "$work/src" "$work/scripts" "$work/stage" "$work/weather.json"
