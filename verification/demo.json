@@ -1,7 +1,7 @@
 {
-  "verifiedAt": "2026-12-14T00:54:20+00:00",
-  "demo": "https://rawcdn.githack.com/renaesop/crunchco-holiday-rush/1e6ef87b61aa84d0f8d9056c8ee07256bcf03514/demo/index.html",
-  "sha256": "7063c3d096f1eeb6f22230ba6a4eb485d225ff2a4c2babf348a12e3f3304ad86",
+  "verifiedAt": "2026-12-20T05:31:40+00:00",
+  "demo": "https://rawcdn.githack.com/renaesop/crunchco-holiday-rush/a9b18c1cf7355ccda316aea80e5f694b14ec1ed8/demo/index.html",
+  "sha256": "069c16374c970315bb4128b7f1caf6780f145afbc573d70b9e7fb28967c35d0c",
   "organizerCommit": "90f15b90705043aab2cd79092db925acc3604a62",
   "SCOExportSHA256": "51d90951168a2899eb07c701c23a84b51c305cbcf82b5cb10d5b8a2faa0e41fb",
   "browser": "Chromium, fresh contexts, public URL, no credentials",
@@ -54,9 +54,12 @@
     "For each cookie lot needed through the priority date, independently recompute daily earliest-expiry allocations without that lot. Compare the before and after lot IDs, quantities, first uncovered order and every shortfall with the CSV. Check 24 planner settings on desktop and six at each mobile width.",
     "Customer subsets independently enumerated for every short delivery. All 21 cases attain the customer lower bound either directly or with the displayed swap.",
     "Toggle the two-pack forecast on and off. Verify priorities, customer IDs, names, 89 orders, 3 deferrals, all component budgets, basket count and value against the original input files.",
-    "Read both on-hand customer and pick CSVs in both strategies with the forecast switch active. Assert that all four are identical to the original rows."
+    "Read both on-hand customer and pick CSVs in both strategies with the forecast switch active. Assert that all four are identical to the original rows.",
+    "All candy budgets for each priority date and held lot against independent forward optimization and lot-level dispatch simulation.",
+    "Forecast-only CSV and reset. Both review modes on a report built from CSV inputs, including every selected, retained and waiting order ID.",
+    "48 small stock fixtures with staggered expiry dates against exhaustive subset search. Reject unsupported constraints."
   ],
-  "reproduce": "python3 tests/check_demo.py \"$RUSH_DATASET\" --url https://rawcdn.githack.com/renaesop/crunchco-holiday-rush/1e6ef87b61aa84d0f8d9056c8ee07256bcf03514/demo/index.html",
+  "reproduce": "python3 tests/check_demo.py \"$RUSH_DATASET\" --url https://rawcdn.githack.com/renaesop/crunchco-holiday-rush/a9b18c1cf7355ccda316aea80e5f694b14ec1ed8/demo/index.html",
   "warehouseChecksByViewportWidth": {
     "1366": {
       "suppliers": 6,
@@ -159,7 +162,7 @@
     }
   },
   "inventorySHA256": "18791bc28acfb60d9817953a66834a31b1417be0d794702c0a09ca5274315104",
-  "reproduceWarehouse": "python3 tests/check_warehouse.py \"$RUSH_DATASET\" --url https://rawcdn.githack.com/renaesop/crunchco-holiday-rush/1e6ef87b61aa84d0f8d9056c8ee07256bcf03514/demo/index.html",
+  "reproduceWarehouse": "python3 tests/check_warehouse.py \"$RUSH_DATASET\" --url https://rawcdn.githack.com/renaesop/crunchco-holiday-rush/a9b18c1cf7355ccda316aea80e5f694b14ec1ed8/demo/index.html",
   "shipDateReview": {
     "priorityThrough": "2026-12-14",
     "heldLot": null,
@@ -416,7 +419,7 @@
     "horizon": "2026-12-24",
     "scope": "Each scenario withholds one lot independently. No orders, stock or issues are modified."
   },
-  "reproduceInspections": "python3 tests/check_inspections.py \"$RUSH_DATASET\" --url https://rawcdn.githack.com/renaesop/crunchco-holiday-rush/1e6ef87b61aa84d0f8d9056c8ee07256bcf03514/demo/index.html",
+  "reproduceInspections": "python3 tests/check_inspections.py \"$RUSH_DATASET\" --url https://rawcdn.githack.com/renaesop/crunchco-holiday-rush/a9b18c1cf7355ccda316aea80e5f694b14ec1ed8/demo/index.html",
   "twoPackForecast": {
     "priorityThrough": "2026-12-14",
     "heldLot": null,
@@ -443,5 +446,129 @@
       "restore": "ba8bcb1f"
     },
     "affectsPhysicalPicks": false
-  }
+  },
+  "receiptChecksByViewportWidth": {
+    "1366": {
+      "scenarios": 24,
+      "budgets": 3188,
+      "reviewBudgets": 130,
+      "exhaustiveCases": 48,
+      "examples": {
+        "0": [
+          82,
+          162,
+          816338,
+          0
+        ],
+        "7": [
+          89,
+          182,
+          908818,
+          7
+        ],
+        "14": [
+          96,
+          196,
+          974804,
+          14
+        ],
+        "25": [
+          104,
+          211,
+          1058289,
+          25
+        ],
+        "121": [
+          142,
+          299,
+          1522701,
+          121
+        ],
+        "122": [
+          143,
+          299,
+          1522201,
+          122
+        ],
+        "126": [
+          143,
+          301,
+          1530199,
+          126
+        ],
+        "129": [
+          143,
+          301,
+          1530199,
+          126
+        ]
+      },
+      "forecastCsvRows": 7,
+      "errors": []
+    },
+    "390": {
+      "scenarios": 24,
+      "budgets": 3188,
+      "reviewBudgets": 130,
+      "exhaustiveCases": 48,
+      "examples": {
+        "0": [
+          82,
+          162,
+          816338,
+          0
+        ],
+        "7": [
+          89,
+          182,
+          908818,
+          7
+        ],
+        "14": [
+          96,
+          196,
+          974804,
+          14
+        ],
+        "25": [
+          104,
+          211,
+          1058289,
+          25
+        ],
+        "121": [
+          142,
+          299,
+          1522701,
+          121
+        ],
+        "122": [
+          143,
+          299,
+          1522201,
+          122
+        ],
+        "126": [
+          143,
+          301,
+          1530199,
+          126
+        ],
+        "129": [
+          143,
+          301,
+          1530199,
+          126
+        ]
+      },
+      "forecastCsvRows": 7,
+      "errors": []
+    }
+  },
+  "receiptCheckInputs": {
+    "examples": "Key = extra candy budget. Values = orders, baskets, USD cents, extra candy used. Dec 14 priority and no hold.",
+    "reviewBudgets": "Generated report with organizer CSV inputs. The SCO container was not rerun for this update.",
+    "forecasts": "The original 53 forecasts count one-pack comparisons. The full receipt curves are counted separately under budgets."
+  },
+  "reproduceReceipts": "python3 tests/check_receipts.py \"$RUSH_DATASET\" --url https://rawcdn.githack.com/renaesop/crunchco-holiday-rush/a9b18c1cf7355ccda316aea80e5f694b14ec1ed8/demo/index.html"
 }

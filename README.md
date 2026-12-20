@@ -2,7 +2,7 @@
 
 **TL;DR** Warehouse staff can see which suppliers deliver complete orders on time, find the earliest safe shipping lot, and open a humidity incident before damp weather damages stock. The app runs in the SC namespace of InterSystems Supply Chain Orchestrator Community Edition. It installs an IRIS dashboard, two Business KPIs, an authenticated inventory API, and a weather integration service.
 
-[Start SCO locally](#run-on-a-local-contest-instance) · [Try the dispatch planner](https://rawcdn.githack.com/renaesop/crunchco-holiday-rush/1e6ef87b61aa84d0f8d9056c8ee07256bcf03514/demo/index.html) · [Watch Sam review the Monday orders (51 seconds, MP4)](https://raw.githubusercontent.com/renaesop/crunchco-holiday-rush/main/verification/monday.mp4) · [Open the supplier call list](#who-should-sam-call-first) · [Reproduce the decisions](#can-we-cover-more-christmas-orders)
+[Start SCO locally](#run-on-a-local-contest-instance) · [Try the dispatch planner](https://rawcdn.githack.com/renaesop/crunchco-holiday-rush/a9b18c1cf7355ccda316aea80e5f694b14ec1ed8/demo/index.html) · [Watch Sam review the Monday orders (51 seconds, MP4)](https://raw.githubusercontent.com/renaesop/crunchco-holiday-rush/main/verification/monday.mp4) · [Open the supplier call list](#who-should-sam-call-first) · [Reproduce the decisions](#can-we-cover-more-christmas-orders)
 
 **Stock check for December 11** · Only **53,123 of 122,783 packs (43.27%)** clear the shipping cutoff. [See which packs can ship](#which-packs-can-ship) before promising a delivery.
 
@@ -10,12 +10,12 @@
 
 ## Try a stock decision in the browser
 
-[Open the dispatch planner](https://rawcdn.githack.com/renaesop/crunchco-holiday-rush/1e6ef87b61aa84d0f8d9056c8ee07256bcf03514/demo/index.html). If the hosting service shows a confirmation, choose **Open the page**. No account or installation is needed. For offline use, download [the same self-contained page](demo/index.html) and open it locally.
+[Open the dispatch planner](https://rawcdn.githack.com/renaesop/crunchco-holiday-rush/a9b18c1cf7355ccda316aea80e5f694b14ec1ed8/demo/index.html). If the hosting service shows a confirmation, choose **Open the page**. No account or installation is needed. For offline use, download [the same self-contained page](demo/index.html) and open it locally.
 
 1. Start with **Dec 14** and **No hold**. With the available stock, the planner fills 89 complete orders against 82 in ship-date order. Select **Defer** and open order **d45bc476** to see which lots it would lose. It needs two candy cane packs.
 2. Open **Who needs a call?** and select **Fewest deferrals**. Sam can still ship 89 orders while contacting four customers instead of six. Download the customer list and the matching ship-date picks. Both use only stock on hand.
 3. Open **Trace two incoming shipments**. Both sets of orders fit with 14 more usable packs. The first call goes to Cocoa Ridge, whose 440 packs are overdue. A shipment in transit adds nothing to available stock.
-4. In **What if a delivery arrives?**, try 0, 7 and 14 extra packs. You can keep all 82 original orders and cover 82, 89 or 96 orders respectively. Choose **Compare calls with 2 extra packs** to see when [two customers can cover all three delays](#could-sam-make-one-fewer-call). The table and CSVs use only stock already on hand.
+4. In **What if a delivery arrives?**, try 0, 7 and 14 extra packs. You can keep all 82 original orders and cover 82, 89 or 96 orders respectively. Choose **Compare calls with 2 extra packs** to see when [two customers can cover all three delays](#could-sam-make-one-fewer-call). The table and pick lists use only stock on hand. Try **Reach 143 orders with 122 packs** to [find the next bottleneck](#when-should-sam-stop-buying-candy).
 5. Set extra packs to **0** and expand **Reach 89 orders with 5 deferrals**. Move to **4**. Only order **76eb37dc** would have to wait. [See the calculation](#how-many-stores-need-a-call).
 6. Hold lot **179458b8** to simulate a quality check. With 60 eligible packs, coverage drops to 79 orders versus 77 by date. Move the priority date to **Dec 15**. The app keeps the original 77 orders because both plans have identical order, basket and value totals. Reset to compare the two pick lists.
 
@@ -84,6 +84,7 @@ To rebuild, point `RUSH_DATASET` at the [pinned case files](#verify-without-a-mo
 ```sh
 python3 demo/build.py "$RUSH_DATASET"
 python3 tests/check_demo.py "$RUSH_DATASET"
+python3 tests/check_receipts.py "$RUSH_DATASET"
 python3 tests/check_warehouse.py "$RUSH_DATASET"
 python3 tests/check_inspections.py "$RUSH_DATASET"
 ```
@@ -248,7 +249,7 @@ On December 11, Sam can reserve today's safe stock for 146 open orders with comm
 | Earliest committed date first | 82 | 162 | $8,163.38 |
 | OpenEvolve proposal | 89 | 182 | $9,058.18 |
 
-**[Call the supplier before switching.](#which-shipment-needs-a-call)** OpenEvolve adds 14 orders but displaces seven due December 15–16. Those seven bookings belong to six customers. Hearthside Gifts has two of them. If the supplier can deliver seven usable packs before packing, Sam can reach the same count of 89 complete orders and retain every date-priority booking. The mix changes, with three fewer baskets.
+**[Call the supplier before switching.](#which-shipment-needs-a-call)** OpenEvolve adds 14 orders but displaces seven due December 15–16. Those seven bookings belong to six customers. Hearthside Gifts has two of them. If the supplier can deliver seven usable packs before packing, Sam can reach the same count of 89 complete orders and retain every date-priority booking. The [ship-date forecast](#keep-all-bookings) keeps the same 182 baskets and covers $30 more in order value.
 
 ### How many packs should Sam request?
 
@@ -270,21 +271,39 @@ python3 scripts/restock.py "$RUSH_DATASET" --target 89 > restock.csv
 python3 tests/check_restock.py "$RUSH_DATASET" restock.csv
 ```
 
-The [calculator](scripts/restock.py) prices the cheapest remaining orders in packs. The [independent check](tests/check_restock.py) rebuilds demand from sales lines and computes the minimum packs for each order count by dynamic programming. It also checks every policy selection against stock. An `unreachable` cell means too many decisions are fixed to hit that target. Only candy is scarce in this snapshot. If another part runs short, the calculator stops. Count deliveries only after receiving and inspecting them.
+The [calculator](scripts/restock.py) prices the cheapest remaining orders in packs. The [independent check](tests/check_restock.py) rebuilds demand from sales lines and computes the minimum packs for each order count by dynamic programming. It also checks every policy selection against stock. An `unreachable` cell means too many decisions are fixed to hit that target. For immediate packing on Dec 11, only candy is scarce. If another part runs short, the calculator stops. Count deliveries only after receiving and inspecting them.
 
 ### Keep all bookings
 
-Try **What if a delivery arrives?** in the public planner or choose **Keep all bookings** in the [review sheet](#open-the-review-sheet). Adjust the slider to the quantity the supplier can deliver. Try searching for `d45bc476`. That December 15 order changes from Defer to Keep.
+Select **Dec 14**, **No hold** and **7** extra packs in **What if a delivery arrives?**. Sam can keep every one of the 82 original bookings and add seven orders. The same calculation runs under **Keep all bookings → Optimize for each ship date** in the [review sheet](#open-the-review-sheet). Search there for `d45bc476` to check that the December 15 booking stays covered.
 
-| Extra candy cane packs | Complete orders | Baskets | Order value covered | Original bookings displaced |
+| Seven extra candy packs | Complete orders | Baskets | Order value covered |
+| --- | ---: | ---: | ---: |
+| Earlier one-pack additions first | 89 | 179 | $8,923.21 |
+| OpenEvolve receipt benchmark | 89 | 182 | $9,083.18 |
+| Ship-date optimizer | 89 | 182 | $9,088.18 |
+
+The extra three baskets and $164.97 in face value come from changing **which waiting orders** enter the plan. Four of the seven additions change. For example, `3f8e7f17` due Dec 17 still waits while `75fdec50` due Dec 24 gains a place. Review urgency with the team before approving the mix. Expand **Earlier one-pack orders first** to compare IDs. **Forecast orders** exports the proposed additions separately. Each slider position recalculates from the original bookings.
+
+#### When should Sam stop buying candy?
+
+| Extra candy budget | Extra used | Complete orders | Baskets | Order value covered |
 | ---: | ---: | ---: | ---: | ---: |
-| 0 | 82 | 162 | $8,163.38 | 0 |
-| 7 | 89 | 179 | $8,923.21 | 0 |
-| 14 | 96 | 196 | $9,748.04 | 0 |
+| 0 | 0 | 82 | 162 | $8,163.38 |
+| 14 | 14 | 96 | 196 | $9,748.04 |
+| 25 | 25 | 104 | 211 | $10,582.89 |
+| 121 | 121 | 142 | 299 | $15,227.01 |
+| 122 | 122 | 143 | 299 | $15,222.01 |
+| 126 | 126 | 143 | 301 | $15,301.99 |
+| 129 | 126 | 143 | 301 | $15,301.99 |
 
-All 14 potential additions need exactly one pack apiece. Date priority consumes all the safe packs. Every other part covers the union of the two plans. Under these conditions the slider adds orders by ship date, then placement date and ID. Both views hide this control if the assumptions fail or there are no orders to add. Covering all 146 orders would take 129 extra packs.
+**122** is the smallest delivery that reaches 143 orders. At that step one more completed order takes priority over $5 of face value. Four more packs unlock two more baskets. The remaining three packs buy no improvement until another ingredient arrives.
 
-The figures are simulated reservations at order face value. The planner writes no stock or commitments. The restock view supplies no pick list. Check expiry on arrival, record the new lots and rerun the planner before picking.
+To pack everything **on Dec 11**, 129 extra candy packs cover the gap. **Picking on ship dates** also requires 10 fresh gingerbread packs. Orders shipping from Dec 14 need 150 packs of PART004. The 93 packs expiring Jan 4 have only 21 days left on Dec 14, leaving 140 eligible packs. Each waiting order uses at most four gingerbread packs, so at least three orders must wait without fresh gingerbread. The 143-order plan attains this bound.
+
+The [shared solver](scripts/receipts.js) freezes priority bookings and protected waits. For each date it compares all remaining demand with the lots clearing that date’s 21-day exclusion. A reverse-date dynamic program tracks candy used and the perishable units saved by leaving orders out. It maximizes complete orders, then baskets, then cents. Ties favor lower candy consumption, then an earlier sum of ship dates. The optimization is unavailable when candy itself expires too early, more than one other component binds, or the original bookings cannot ship safely.
+
+These are independent forecasts at order face value. Assume no other withdrawals, with new candy available by the first additional pick and eligible through Dec 24. No new stock enters a pick list. Inspect deliveries, record the lots and rerun before dispatch. The [independent check](tests/check_receipts.py) uses a forward knapsack and simulates earliest-expiry-first picking for every quantity. [Reproduce the OpenEvolve benchmark](evolution/README.md#benchmark-a-delivery-after-booking).
 
 ### How many stores need a call?
 
@@ -434,7 +453,7 @@ The [native HTTP report](verification/native-http.json) records a test of all 24
 
 The supplier KPI is available at `/api/SC/scbi/v1/kpi/values/RushSupplierOTIF?expandDimension=supplier`. SCO's KPI endpoint returns whole percentages and supplies its exact numerator and denominator. The dashboard displays percentages with two decimal places. The weather KPI is available at `/api/SC/scbi/v1/kpi/values/RushOutdoorHumidity`.
 
-The installer was also run end to end in a fresh official container on ARM64. All four dashboard pivots and the item breakdown ran there. The earlier authenticated checks cover the inventory and Business KPI endpoints.
+The earlier installation check used a fresh official container on ARM64. The ship-date receipt update was tested with the pinned CSV inputs and the generated review sheet. All four dashboard pivots and the item breakdown ran there. The earlier authenticated checks cover the inventory and Business KPI endpoints.
 
 ## Technology Bonus Table
 
@@ -445,7 +464,7 @@ The installer was also run end to end in a fresh official container on ARM64. Al
 | Embedded Python | [Order loader](scripts/refresh_iris.py) computes 1,267 due orders using native SCO data. [Reservations](scripts/wave.py) and [dispatch](scripts/dispatch.py) query live lots in SC. | + |
 | Docker Container Usage | [Compose configuration](compose.yaml), [installation commands](#run-on-a-local-contest-instance) and [warehouse task](#which-pickups-can-leave-today). | + |
 | IPM Package Deployment | [IPM archive on GitHub](ipm/crunchco-lots-1.0.0.tgz) for the SCO lot picker · [Install with zpm load](#install-the-lot-picker-with-ipm) · [242 CSV checks](verification/ipm.json). Distributed directly from this repository. | + |
-| Online Demo | [Dispatch planner](https://rawcdn.githack.com/renaesop/crunchco-holiday-rush/1e6ef87b61aa84d0f8d9056c8ee07256bcf03514/demo/index.html) · No login. Review supplier shortages, check lot eligibility, replay a humidity incident or change the dispatch plan. [Walkthrough](#try-a-stock-decision-in-the-browser) · [Browser checks](verification/demo.json) | + |
+| Online Demo | [Dispatch planner](https://rawcdn.githack.com/renaesop/crunchco-holiday-rush/a9b18c1cf7355ccda316aea80e5f694b14ec1ed8/demo/index.html) · No login. Review supplier shortages, check lot eligibility, replay a humidity incident or change the dispatch plan. [Walkthrough](#try-a-stock-decision-in-the-browser) · [Browser checks](verification/demo.json) | + |
 | Implement an InterSystems Community Idea | [DPI-I-710 · Run IRIS BI from Streamlit](https://ideas.intersystems.com/ideas/DPI-I-710). Sam can switch between missing deliveries and late arrivals. [Try it](#who-should-sam-call-first) · [Native pivot execution](src/Rush/ReceivingBI.cls) · [Streamlit](bi/receiving.py) · [Live result](verification/receiving.png) | + |
 | Find a Bug in Supply Chain Orchestrator | | |
 | Complete the Survey | | |

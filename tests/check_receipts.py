@@ -196,7 +196,10 @@ def review_sheet(page, data):
 def check(page, data, url):
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
-    page.goto(url)
+    page.goto(url, timeout=45000, wait_until="domcontentloaded")
+    if (url.startswith("https://rawcdn.githack.com/renaesop/crunchco-holiday-rush/") and
+            page.title() == "External Content Notice | rawgit.hack"):
+        page.get_by_text("Open the page", exact=True).click()
     page.wait_for_selector("#ceiling")
     orders = [o for o in reserve.orders(data, "Open") if o.due <= reserve.CUTOFF]
     lots = reserve.csv_lots(data)

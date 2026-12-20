@@ -38,3 +38,16 @@ openevolve-run evolution/seed.json evolution/evaluator.py \
 ```
 
 Stop the model server after training. Sampling can vary. Compare any replacement against the fixed holdout before changing the shipped policy. The application requires neither a model nor an API key.
+
+## Benchmark a delivery after booking
+
+For the [receipt experiment](receipts.py) we reserve all feasible bookings in date order before simulating a candy delivery. We test 5, 10, 25 and 50 packs on each of the same 13 closed-order dates. We measure **additions only** against a date-order refill on the residual stock, with the same 50/30/20 objective as above. These 52 stress tests assume immediate picking. Their scores use a different denominator from the original 39 reservation tests.
+
+The [24-trial run](../verification/receipt-search.json) produced 22 scored proposals, including five invalid candidates scored at zero. Two unchanged proposals were skipped. Trial 10 selected [100, 9, 1, 3] with a score of 1.744806. On the open queue, seven extra packs bring the benchmark to 89 orders, 182 baskets and $9,083.18. The [exact planner](../scripts/receipts.js) checks expiry on each ship date and reaches $9,088.18 at the same counts. The benchmark serves as a comparison. The original on-hand policy and pick lists stay unchanged.
+
+Run `python3 evolution/replay.py` with the pinned dataset to replay both searches. For a new receipt run, use the local model server above and a separate output directory.
+
+```sh
+openevolve-run evolution/seed.json evolution/receipts.py \
+  --config evolution/config.yaml --iterations 24 --output /tmp/rush-receipt-search
+```
